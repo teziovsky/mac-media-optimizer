@@ -102,14 +102,14 @@ enum CompressionPreset: Int, CaseIterable, Identifiable, Codable, Sendable {
     // MARK: - CLI argument helpers (testable)
 
     func vipsJPEGOptionsString() -> String {
-        "Q=\(jpegQuality),optimize_coding,strip"
+        "Q=\(jpegQuality),optimize_coding,trellis_quant,overshoot_deringing,interlace,optimize_scans,quant_table=3"
     }
 
     func vipsPNGOptionsString() -> String {
         if let colors = pngPaletteColors {
-            return "compression=9,strip,palette,palette-bit-depth=8,bitdepth=8,colors=\(colors)"
+            return "compression=9,palette,palette-bit-depth=8,bitdepth=8,colors=\(colors)"
         }
-        return "compression=9,strip"
+        return "compression=9"
     }
 
     func gifsicleArguments() -> [String] {

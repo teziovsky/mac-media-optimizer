@@ -28,16 +28,26 @@ final class OptimizationCoordinator: ObservableObject {
     @Published private(set) var lifetimeBytesSaved: Int64 = AppSettings.lifetimeBytesSaved
     @Published private(set) var queueProgress: QueueProgress?
 
+    private let statsStore: StatsStore
     private var pendingQueue: [URL] = []
     private var batchTotal = 0
     private var batchCompleted = 0
     private var processingTask: Task<Void, Never>?
+    private var expiryTimer: Timer?
     private let sleepAssertion = SleepAssertion()
+
+    init(statsStore: StatsStore) {
+        self.statsStore = statsStore
+    }
 
     var hasFinishedJobs: Bool {
         jobs.contains { job in
             job.status == .completed || job.status == .skipped || job.status == .failed
         }
+    }
+
+    var hasCancellableJobs: Bool {
+        isProcessing || jobs.contains { $0.status == .pending }
     }
 
     func enqueue(urls: [URL]) {
@@ -99,6 +109,82 @@ final class OptimizationCoordinator: ObservableObject {
     func clearFinished() {
         jobs.removeAll { job in
             job.status == .completed || job.status == .skipped || job.status == .failed
+        }
+        stopExpiryTimerIfIdle()
+    }
+
+    func removeJob(id: UUID) {
+        guard let index = jobs.firstIndex(where: { $0.id == id }) else { return }
+        let job = jobs[index]
+
+        if job.status == .pending {
+            pendingQueue.removeAll { $0 == job.inputURL }
+        }
+
+        jobs.removeAll { $0.id == id }
+        stopExpiryTimerIfIdle()
+    }
+
+    func pauseExpiry(jobID: UUID) {
+        guard let index = jobs.firstIndex(where: { $0.id == jobID }) else { return }
+        let expiresAt = jobs[index].expiresAt
+        updateJob(at: index) { job in
+            guard let expiresAt else { return }
+            let remaining = expiresAt.timeIntervalSinceNow
+            guard remaining > 0 else { return }
+            job.pausedExpiryRemaining = remaining
+            job.expiresAt = nil
+        }
+        stopExpiryTimerIfIdle()
+    }
+
+    func resumeExpiry(jobID: UUID) {
+        guard let index = jobs.firstIndex(where: { $0.id == jobID }) else { return }
+        let job = jobs[index]
+        guard job.status == .completed || job.status == .skipped || job.status == .failed else { return }
+        guard let remaining = job.pausedExpiryRemaining, remaining > 0 else { return }
+        updateJob(at: index) { job in
+            job.expiresAt = Date().addingTimeInterval(remaining)
+            job.pausedExpiryRemaining = nil
+        }
+        startExpiryTimerIfNeeded()
+    }
+
+    private func scheduleExpiry(at index: Int) {
+        let seconds = AppSettings.shelfAutoDismissSeconds
+        guard seconds > 0 else { return }
+        updateJob(at: index) { job in
+            guard job.status == .completed || job.status == .skipped || job.status == .failed else { return }
+            job.expiresAt = Date().addingTimeInterval(TimeInterval(seconds))
+            job.pausedExpiryRemaining = nil
+        }
+        startExpiryTimerIfNeeded()
+    }
+
+    private func startExpiryTimerIfNeeded() {
+        guard expiryTimer == nil else { return }
+        expiryTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                self?.removeExpiredJobs()
+            }
+        }
+    }
+
+    private func stopExpiryTimerIfIdle() {
+        let hasExpiringJobs = jobs.contains { $0.expiresAt != nil }
+        guard !hasExpiringJobs else { return }
+        expiryTimer?.invalidate()
+        expiryTimer = nil
+    }
+
+    private func removeExpiredJobs() {
+        let now = Date()
+        let expiredIDs = jobs.compactMap { job -> UUID? in
+            guard let expiresAt = job.expiresAt, expiresAt <= now else { return nil }
+            return job.id
+        }
+        for id in expiredIDs {
+            removeJob(id: id)
         }
     }
 
@@ -172,6 +258,7 @@ final class OptimizationCoordinator: ObservableObject {
                 job.status = .failed
                 job.message = "Missing: \(missing.map(\.displayName).joined(separator: ", "))"
             }
+            scheduleExpiry(at: index)
             return
         }
 
@@ -189,13 +276,23 @@ final class OptimizationCoordinator: ObservableObject {
             )
 
             let outputBytes = MediaTypeDetector.fileSize(at: outputURL)
-            if outputBytes >= originalBytes && originalBytes > 0 {
+            let savingsRatio = originalBytes > 0
+                ? Double(originalBytes - outputBytes) / Double(originalBytes)
+                : 0
+            if savingsRatio < 0.01 && originalBytes > 0 {
                 try? FileManager.default.removeItem(at: outputURL)
                 updateJob(at: index) { job in
                     job.status = .skipped
                     job.outputBytes = originalBytes
                     job.message = "Already optimal"
                 }
+                statsStore.record(
+                    mediaKind: mediaKind,
+                    originalBytes: originalBytes,
+                    outputBytes: originalBytes,
+                    outcome: .skipped
+                )
+                scheduleExpiry(at: index)
                 return
             }
 
@@ -212,15 +309,23 @@ final class OptimizationCoordinator: ObservableObject {
                 job.outputURL = finalURL
                 job.outputBytes = outputBytes
             }
+            scheduleExpiry(at: index)
             let saved = max(0, originalBytes - outputBytes)
             AppSettings.lifetimeBytesSaved += saved
             lifetimeBytesSaved = AppSettings.lifetimeBytesSaved
+            statsStore.record(
+                mediaKind: mediaKind,
+                originalBytes: originalBytes,
+                outputBytes: outputBytes,
+                outcome: .completed
+            )
         } catch {
             try? FileManager.default.removeItem(at: outputURL)
             updateJob(at: index) { job in
                 job.status = .failed
                 job.message = error.localizedDescription
             }
+            scheduleExpiry(at: index)
         }
     }
 

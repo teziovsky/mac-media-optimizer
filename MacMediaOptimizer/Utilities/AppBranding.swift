@@ -12,4 +12,5 @@ enum AppBranding {
     static let tagline = "Drop images, videos, PDFs, and GIFs to optimize offline."
     static let dropHint = "Drop files here to optimize"
     static let shelfHint = "Drop files on the shelf"
+    static let menuBarIcon = "arrow.down.right.and.arrow.up.left.circle.fill"
 }

@@ -1,4 +1,5 @@
 import Foundation
+import PDFKit
 
 enum PDFOptimizerError: LocalizedError {
     case ghostscriptMissing
@@ -57,5 +58,22 @@ enum PDFOptimizer {
             arguments: preset.ghostscriptArguments(inputPath: workingInput.path, outputPath: outputURL.path),
             label: inputURL.lastPathComponent
         )
+
+        try preservePDFMetadata(from: inputURL, to: outputURL)
+    }
+
+    private static func preservePDFMetadata(from inputURL: URL, to outputURL: URL) throws {
+        guard let sourceDocument = PDFDocument(url: inputURL),
+              let outputDocument = PDFDocument(url: outputURL) else {
+            return
+        }
+
+        if let attributes = sourceDocument.documentAttributes {
+            outputDocument.documentAttributes = attributes
+        }
+
+        guard outputDocument.write(to: outputURL) else {
+            throw PDFOptimizerError.optimizationFailed("Could not preserve PDF metadata.")
+        }
     }
 }

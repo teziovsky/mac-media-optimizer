@@ -4,13 +4,14 @@ import UniformTypeIdentifiers
 @MainActor
 final class DragShelfMonitor: ObservableObject {
     private var timer: Timer?
+    private var autoHideTask: Task<Void, Never>?
 
-    func start(shelfController: DropShelfPanelController) {
+    func start(appState: AppState, shelfController: DropShelfPanelController) {
         stop()
-        timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self, weak shelfController] _ in
+        timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self, weak appState, weak shelfController] _ in
             Task { @MainActor in
-                guard let self, let shelfController else { return }
-                self.tick(shelfController: shelfController)
+                guard let self, let appState, let shelfController else { return }
+                self.tick(appState: appState, shelfController: shelfController)
             }
         }
     }
@@ -18,18 +19,38 @@ final class DragShelfMonitor: ObservableObject {
     func stop() {
         timer?.invalidate()
         timer = nil
+        autoHideTask?.cancel()
+        autoHideTask = nil
     }
 
-    private func tick(shelfController: DropShelfPanelController) {
+    private func tick(appState: AppState, shelfController: DropShelfPanelController) {
         let dragActive = isFileDragActive()
         let modifierSatisfied = isModifierSatisfied()
         let shouldShow = dragActive && modifierSatisfied
 
         if shouldShow {
+            autoHideTask?.cancel()
+            autoHideTask = nil
             if !shelfController.isVisible {
                 shelfController.show(autoShown: true)
             }
-        } else if shelfController.isAutoShown {
+        } else if shelfController.isAutoShown, appState.coordinator.jobs.isEmpty {
+            scheduleAutoHide(appState: appState, shelfController: shelfController)
+        } else {
+            autoHideTask?.cancel()
+            autoHideTask = nil
+        }
+    }
+
+    private func scheduleAutoHide(appState: AppState, shelfController: DropShelfPanelController) {
+        guard autoHideTask == nil else { return }
+        autoHideTask = Task { @MainActor [weak self, weak appState, weak shelfController] in
+            try? await Task.sleep(for: .milliseconds(250))
+            defer {
+                self?.autoHideTask = nil
+            }
+            guard !Task.isCancelled, let appState, let shelfController else { return }
+            guard shelfController.isAutoShown, appState.coordinator.jobs.isEmpty else { return }
             shelfController.hide()
         }
     }

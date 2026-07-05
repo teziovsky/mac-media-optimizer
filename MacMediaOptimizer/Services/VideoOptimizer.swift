@@ -74,6 +74,7 @@ enum VideoOptimizer {
         exportSession.outputURL = outputURL
         exportSession.outputFileType = outputFileType(for: outputURL)
         exportSession.shouldOptimizeForNetworkUse = true
+        exportSession.metadata = try await asset.load(.metadata)
 
         if #available(macOS 15.0, *) {
             // Quality hint via export preset selection; finer control uses ffmpeg fallback.
@@ -104,7 +105,7 @@ enum VideoOptimizer {
         preset: CompressionPreset,
         useAV1: Bool
     ) async throws {
-        var arguments = ["-y", "-i", inputURL.path, "-c:a", "aac", "-b:a", "128k"]
+        var arguments = ["-y", "-i", inputURL.path, "-map_metadata", "0", "-c:a", "aac", "-b:a", "128k"]
         if useAV1 {
             arguments += ["-c:v", "libsvtav1", "-crf", String(preset.ffmpegCRF), "-preset", "6"]
         } else {

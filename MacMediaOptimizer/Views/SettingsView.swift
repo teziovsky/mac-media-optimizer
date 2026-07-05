@@ -4,15 +4,17 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject private var appState: AppState
 
-    @State private var selection: SettingsPane? = .optimization
     @State private var compressionPreset: CompressionPreset = AppSettings.compressionPreset
     @State private var saveMode: SaveMode = AppSettings.saveMode
     @State private var hotFolderEnabled: Bool = AppSettings.hotFolderEnabled
-    @State private var hotFolderPath: String = AppSettings.hotFolderPath ?? ""
+    @State private var watchFolderPaths: [String] = AppSettings.watchFolderPaths
     @State private var maximumCompressionVideoMode: Bool = AppSettings.maximumCompressionVideoMode
     @State private var shelfRequireModifier: Bool = AppSettings.shelfRequireModifier
     @State private var shelfModifierKey: ShelfModifierKey = AppSettings.shelfModifierKey
     @State private var shelfScreenCorner: ShelfScreenCorner = AppSettings.shelfScreenCorner
+    @State private var shelfAutoDismissSeconds: Int = AppSettings.shelfAutoDismissSeconds
+    @State private var launchAtLoginEnabled: Bool = AppSettings.launchAtLoginEnabled
+    @State private var launchAtLoginError: String?
     @State private var toolPaths: [ExternalTool: String] = AppSettings.toolPaths
 
     private var allToolsInstalled: Bool {
@@ -20,34 +22,33 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        NavigationSplitView {
-            List(selection: $selection) {
-                ForEach(SettingsPane.allCases) { pane in
-                    Label(pane.title, systemImage: pane.icon)
-                        .tag(pane)
+        TabView {
+            generalPane
+                .tabItem {
+                    Label(SettingsPane.general.title, systemImage: SettingsPane.general.icon)
                 }
-            }
-            .navigationSplitViewColumnWidth(min: 180, ideal: 200)
-        } detail: {
-            Group {
-                switch selection ?? .optimization {
-                case .optimization:
-                    optimizationPane
-                case .workflow:
-                    workflowPane
-                case .dependencies:
-                    dependenciesPane
+
+            optimizationPane
+                .tabItem {
+                    Label(SettingsPane.optimization.title, systemImage: SettingsPane.optimization.icon)
                 }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .padding(24)
+
+            shelfPane
+                .tabItem {
+                    Label(SettingsPane.shelf.title, systemImage: SettingsPane.shelf.icon)
+                }
+
+            foldersPane
+                .tabItem {
+                    Label(SettingsPane.folders.title, systemImage: SettingsPane.folders.icon)
+                }
+
+            dependenciesPane
+                .tabItem {
+                    Label(SettingsPane.dependencies.title, systemImage: SettingsPane.dependencies.icon)
+                }
         }
         .frame(minWidth: 680, minHeight: 480)
-        .onAppear {
-            if selection == nil {
-                selection = .optimization
-            }
-        }
         .onChange(of: compressionPreset) { _, value in AppSettings.compressionPreset = value }
         .onChange(of: saveMode) { _, value in AppSettings.saveMode = value }
         .onChange(of: hotFolderEnabled) { _, value in
@@ -67,11 +68,49 @@ struct SettingsView: View {
             AppSettings.shelfScreenCorner = value
             appState.shelfController.repositionIfVisible()
         }
+        .onChange(of: shelfAutoDismissSeconds) { _, value in
+            AppSettings.shelfAutoDismissSeconds = value
+        }
+        .onChange(of: launchAtLoginEnabled) { _, value in
+            AppSettings.launchAtLoginEnabled = value
+            do {
+                try LaunchAtLoginManager.setEnabled(value)
+                launchAtLoginError = nil
+            } catch {
+                launchAtLoginError = error.localizedDescription
+                launchAtLoginEnabled = LaunchAtLoginManager.isEnabled
+            }
+        }
         .onChange(of: toolPaths) { _, value in
             for (tool, path) in value {
                 AppSettings.setToolPath(path, for: tool)
             }
         }
+    }
+
+    // MARK: - General
+
+    private var generalPane: some View {
+        Form {
+            Section {
+                Toggle("Launch at login", isOn: $launchAtLoginEnabled)
+                if let launchAtLoginError {
+                    Text(launchAtLoginError)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
+            } header: {
+                settingsHeader("Startup", icon: "power")
+            }
+
+            Section {
+                SettingsStatsView(summary: appState.statsStore.summary())
+            } header: {
+                settingsHeader("Statistics", icon: "chart.bar")
+            }
+        }
+        .formStyle(.grouped)
+        .padding(24)
     }
 
     // MARK: - Optimization
@@ -105,19 +144,22 @@ struct SettingsView: View {
 
             Section {
                 LabeledContent("Lifetime space saved") {
-                    Text(ByteCountFormatting.string(for: AppSettings.lifetimeBytesSaved))
+                    Text(ByteCountFormatting.string(for: appState.statsStore.summary().totalBytesSaved))
+                }
+                LabeledContent("Files processed") {
+                    Text("\(appState.statsStore.summary().totalFilesProcessed)")
                 }
             } header: {
-                settingsHeader("Statistics", icon: "chart.bar")
+                settingsHeader("Quick stats", icon: "chart.bar")
             }
         }
         .formStyle(.grouped)
-        .navigationTitle(SettingsPane.optimization.title)
+        .padding(24)
     }
 
-    // MARK: - Workflow
+    // MARK: - Shelf
 
-    private var workflowPane: some View {
+    private var shelfPane: some View {
         Form {
             Section {
                 Text("The shelf appears while dragging files when the chosen modifier key is held.")
@@ -138,23 +180,61 @@ struct SettingsView: View {
                         Text(corner.displayName).tag(corner)
                     }
                 }
+
+                Picker("Keep files on shelf", selection: $shelfAutoDismissSeconds) {
+                    ForEach(ShelfAutoDismissDuration.allCases) { duration in
+                        Text(duration.displayName).tag(duration.rawValue)
+                    }
+                }
             } header: {
                 settingsHeader("Drop shelf", icon: "tray.and.arrow.down")
             }
+        }
+        .formStyle(.grouped)
+        .padding(24)
+    }
 
+    // MARK: - Folders
+
+    private var foldersPane: some View {
+        Form {
             Section {
-                Toggle("Watch folder for new files", isOn: $hotFolderEnabled)
-                HStack {
-                    TextField("Folder", text: $hotFolderPath)
-                        .disabled(true)
-                    Button("Choose…") { chooseHotFolder() }
+                Toggle("Watch folders for new files", isOn: $hotFolderEnabled)
+
+                if watchFolderPaths.isEmpty {
+                    Text("No folders selected.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(watchFolderPaths, id: \.self) { path in
+                        HStack(spacing: 8) {
+                            Image(systemName: "folder.fill")
+                                .foregroundStyle(.secondary)
+                            Text(path)
+                                .font(.caption.monospaced())
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            Spacer(minLength: 8)
+                            Button(role: .destructive) {
+                                removeWatchFolder(path: path)
+                            } label: {
+                                Image(systemName: "minus.circle.fill")
+                            }
+                            .buttonStyle(.plain)
+                            .help("Remove folder")
+                        }
+                    }
+                }
+
+                Button("Add folder…") {
+                    chooseWatchFolder()
                 }
             } header: {
-                settingsHeader("Hot folder", icon: "folder.badge.gearshape")
+                settingsHeader("Watch folders", icon: "folder.badge.gearshape")
             }
         }
         .formStyle(.grouped)
-        .navigationTitle(SettingsPane.workflow.title)
+        .padding(24)
     }
 
     // MARK: - Dependencies
@@ -188,7 +268,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .navigationTitle(SettingsPane.dependencies.title)
+        .padding(24)
     }
 
     private var dependenciesSuccessBanner: some View {
@@ -273,14 +353,19 @@ struct SettingsView: View {
         )
     }
 
-    private func chooseHotFolder() {
+    private func chooseWatchFolder() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.prompt = "Choose"
+        panel.prompt = "Add"
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        hotFolderPath = url.path
-        appState.setHotFolder(url: url)
+        appState.addWatchFolder(url: url)
+        watchFolderPaths = AppSettings.watchFolderPaths
+    }
+
+    private func removeWatchFolder(path: String) {
+        appState.removeWatchFolder(path: path)
+        watchFolderPaths = AppSettings.watchFolderPaths
     }
 }

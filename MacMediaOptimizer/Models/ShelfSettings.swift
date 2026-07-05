@@ -1,6 +1,24 @@
 import AppKit
 import Foundation
 
+enum ShelfAutoDismissDuration: Int, CaseIterable, Identifiable {
+    case three = 3
+    case five = 5
+    case ten = 10
+    case fifteen = 15
+    case thirty = 30
+
+    var id: Int { rawValue }
+
+    var displayName: String { "\(rawValue)s" }
+
+    static let `default`: ShelfAutoDismissDuration = .fifteen
+
+    static func normalized(seconds: Int) -> ShelfAutoDismissDuration {
+        ShelfAutoDismissDuration(rawValue: seconds) ?? .default
+    }
+}
+
 enum ShelfScreenCorner: String, CaseIterable, Identifiable, Codable {
     case bottomRight
     case bottomLeft

@@ -4,7 +4,8 @@ import XCTest
 @MainActor
 final class OptimizationCoordinatorTests: XCTestCase {
     func testClearFinishedRemovesFailedJobs() {
-        let coordinator = OptimizationCoordinator()
+        let statsStore = StatsStore()
+        let coordinator = OptimizationCoordinator(statsStore: statsStore)
         coordinator.enqueue(urls: [URL(fileURLWithPath: "/tmp/test.png")])
         coordinator.cancelAll()
 
@@ -21,5 +22,12 @@ final class OptimizationCoordinatorTests: XCTestCase {
             message: "Already optimal"
         )
         XCTAssertEqual(job.status, .skipped)
+    }
+
+    func testHasCancellableJobsWhenPending() {
+        let statsStore = StatsStore()
+        let coordinator = OptimizationCoordinator(statsStore: statsStore)
+        coordinator.enqueue(urls: [URL(fileURLWithPath: "/tmp/test.png")])
+        XCTAssertTrue(coordinator.hasCancellableJobs)
     }
 }

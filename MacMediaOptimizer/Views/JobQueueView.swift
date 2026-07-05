@@ -25,9 +25,15 @@ struct JobQueueView: View {
                             LazyVStack(spacing: 8) {
                                 ForEach(jobs) { job in
                                     JobRowView(job: job)
+                                        .transition(.asymmetric(
+                                            insertion: .move(edge: .top).combined(with: .opacity),
+                                            removal: .opacity
+                                        ))
                                 }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
+                            .animation(.spring(response: 0.35, dampingFraction: 0.82), value: jobs.map(\.id))
+                            .animation(.spring(response: 0.35, dampingFraction: 0.82), value: jobs.map(\.status))
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -46,10 +52,14 @@ struct JobQueueView: View {
     private func batchProgressView(for progress: QueueProgress) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             ProgressView(value: progressValue(for: progress))
+                .animation(.easeInOut(duration: 0.3), value: progress.completed)
             Text(progressLabel(for: progress))
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                .contentTransition(.numericText())
+                .animation(.easeInOut(duration: 0.25), value: progress.completed)
         }
+        .transition(.opacity.combined(with: .move(edge: .top)))
     }
 
     private var toolbar: some View {
@@ -63,8 +73,10 @@ struct JobQueueView: View {
             }
             Spacer()
             Button("Clear finished", action: onClearFinished)
+                .pillActionButton()
                 .disabled(!hasFinishedJobs)
             Button("Cancel", role: .destructive, action: onCancel)
+                .pillActionButton()
                 .disabled(!isProcessing && !jobs.contains(where: { $0.status == .pending }))
         }
     }
@@ -89,6 +101,8 @@ private struct JobRowView: View {
             Image(systemName: iconName)
                 .foregroundStyle(iconColor)
                 .frame(width: 20)
+                .contentTransition(.symbolEffect(.replace))
+                .animation(.spring(response: 0.3, dampingFraction: 0.75), value: job.status)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(job.filename)
@@ -110,6 +124,7 @@ private struct JobRowView: View {
                 Text("−\(ByteCountFormatting.string(for: job.bytesSaved))")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.green)
+                    .transition(.scale.combined(with: .opacity))
             }
         }
         .padding(.vertical, 4)

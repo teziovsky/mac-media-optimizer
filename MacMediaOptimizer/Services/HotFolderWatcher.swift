@@ -1,21 +1,32 @@
 import Foundation
 
 final class HotFolderWatcher: ObservableObject {
-    @Published private(set) var watchedURL: URL?
+    @Published private(set) var watchedURLs: [URL] = []
     @Published private(set) var isWatching = false
 
     var onNewFile: ((URL) -> Void)?
 
     private var stream: FSEventStreamRef?
-    private var knownFiles: Set<String> = []
+    private var knownFilesByDirectory: [String: Set<String>] = [:]
 
-    func start(url: URL) {
+    func start(urls: [URL]) {
         DispatchQueue.main.async {
             self.stopInternal()
-            self.watchedURL = url
-            self.knownFiles = Set(self.listFiles(in: url))
+            let validURLs = urls.filter { FileManager.default.fileExists(atPath: $0.path) }
+            guard !validURLs.isEmpty else {
+                self.watchedURLs = []
+                self.isWatching = false
+                return
+            }
+
+            self.watchedURLs = validURLs
+            self.knownFilesByDirectory = Dictionary(
+                uniqueKeysWithValues: validURLs.map { url in
+                    (url.path, Set(self.listFiles(in: url)))
+                }
+            )
             self.isWatching = true
-            self.startStream(for: url)
+            self.startStream(for: validURLs)
         }
     }
 
@@ -32,10 +43,12 @@ final class HotFolderWatcher: ObservableObject {
             FSEventStreamRelease(stream)
         }
         stream = nil
+        watchedURLs = []
+        knownFilesByDirectory = [:]
         isWatching = false
     }
 
-    private func startStream(for url: URL) {
+    private func startStream(for urls: [URL]) {
         var context = FSEventStreamContext(
             version: 0,
             info: Unmanaged.passUnretained(self).toOpaque(),
@@ -44,7 +57,7 @@ final class HotFolderWatcher: ObservableObject {
             copyDescription: nil
         )
 
-        let paths = [url.path] as CFArray
+        let paths = urls.map(\.path) as CFArray
         stream = FSEventStreamCreate(
             kCFAllocatorDefault,
             hotFolderEventCallback,
@@ -62,10 +75,18 @@ final class HotFolderWatcher: ObservableObject {
     }
 
     fileprivate func handleChange() {
-        guard let watchedURL else { return }
-        let current = Set(listFiles(in: watchedURL))
-        let added = current.subtracting(knownFiles)
-        knownFiles = current
+        for watchedURL in watchedURLs {
+            scanDirectory(watchedURL)
+        }
+    }
+
+    private func scanDirectory(_ directoryURL: URL) {
+        let directoryPath = directoryURL.path
+        let current = Set(listFiles(in: directoryURL))
+        let known = knownFilesByDirectory[directoryPath] ?? []
+        let added = current.subtracting(known)
+        knownFilesByDirectory[directoryPath] = current
+
         for path in added {
             let url = URL(fileURLWithPath: path)
             if MediaTypeDetector.isSupported(url) {

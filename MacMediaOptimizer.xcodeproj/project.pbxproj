@@ -27,11 +27,17 @@
 		C06BBDDEA43E475C929DAC5A /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 610DCC74556F49B4987BC016 /* AppSettings.swift */; };
 		A00100000000000000000001 /* AppBranding.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00100000000000000000001 /* AppBranding.swift */; };
 		C00200000000000000000013 /* ByteCountFormatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000013 /* ByteCountFormatting.swift */; };
+		F1E2D3C4B5A6978877665544 /* FileCountFormatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6789012345678 /* FileCountFormatting.swift */; };
 		889900112233445566778899 /* FileDatePreservation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 990011223344556677889900 /* FileDatePreservation.swift */; };
 		C00200000000000000000014 /* OutputPathBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000014 /* OutputPathBuilder.swift */; };
 		A1F2B3C4D5E6478990112233 /* SafeFilename.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F6A7488990112234 /* SafeFilename.swift */; };
 		AABBCCDDEEFF001122334455 /* SleepAssertion.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBCCDDEEFF00112233445566 /* SleepAssertion.swift */; };
 		C00200000000000000000015 /* DropShelfPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000015 /* DropShelfPanel.swift */; };
+		C00200000000000000000021 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000021 /* AppDelegate.swift */; };
+		C00200000000000000000022 /* OptimizationStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000022 /* OptimizationStats.swift */; };
+		C00200000000000000000023 /* StatsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000023 /* StatsStore.swift */; };
+		C00200000000000000000024 /* LaunchAtLoginManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000024 /* LaunchAtLoginManager.swift */; };
+		C00200000000000000000025 /* StatsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000025 /* StatsViews.swift */; };
 		C00200000000000000000016 /* JobQueueView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000016 /* JobQueueView.swift */; };
 		C00200000000000000000017 /* MainDropView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000017 /* MainDropView.swift */; };
 		A00100000000000000000007 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00100000000000000000007 /* RootView.swift */; };
@@ -64,11 +70,17 @@
 		610DCC74556F49B4987BC016 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 		B00100000000000000000001 /* AppBranding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppBranding.swift; sourceTree = "<group>"; };
 		B00200000000000000000013 /* ByteCountFormatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ByteCountFormatting.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F6789012345678 /* FileCountFormatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileCountFormatting.swift; sourceTree = "<group>"; };
 		990011223344556677889900 /* FileDatePreservation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileDatePreservation.swift; sourceTree = "<group>"; };
 		B00200000000000000000014 /* OutputPathBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutputPathBuilder.swift; sourceTree = "<group>"; };
 		B2C3D4E5F6A7488990112234 /* SafeFilename.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafeFilename.swift; sourceTree = "<group>"; };
 		BBCCDDEEFF00112233445566 /* SleepAssertion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepAssertion.swift; sourceTree = "<group>"; };
 		B00200000000000000000015 /* DropShelfPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DropShelfPanel.swift; sourceTree = "<group>"; };
+		B00200000000000000000021 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		B00200000000000000000022 /* OptimizationStats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OptimizationStats.swift; sourceTree = "<group>"; };
+		B00200000000000000000023 /* StatsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsStore.swift; sourceTree = "<group>"; };
+		B00200000000000000000024 /* LaunchAtLoginManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAtLoginManager.swift; sourceTree = "<group>"; };
+		B00200000000000000000025 /* StatsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsViews.swift; sourceTree = "<group>"; };
 		B00200000000000000000016 /* JobQueueView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JobQueueView.swift; sourceTree = "<group>"; };
 		B00200000000000000000017 /* MainDropView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainDropView.swift; sourceTree = "<group>"; };
 		B00100000000000000000007 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
@@ -99,6 +111,7 @@
 			isa = PBXGroup;
 			children = (
 				7BF803B324DB4B12919B1402 /* AppState.swift */,
+				B00200000000000000000021 /* AppDelegate.swift */,
 				4B67B14C17024B3E8407CCCE /* MacMediaOptimizerApp.swift */,
 			);
 			path = App;
@@ -109,6 +122,7 @@
 			children = (
 				B00200000000000000000001 /* CompressionPreset.swift */,
 				B00200000000000000000002 /* OptimizationJob.swift */,
+				B00200000000000000000022 /* OptimizationStats.swift */,
 				B00200000000000000000018 /* ShelfSettings.swift */,
 				B00200000000000000000020 /* SettingsPane.swift */,
 			);
@@ -125,6 +139,8 @@
 				B00200000000000000000006 /* ImageOptimizer.swift */,
 				B00200000000000000000007 /* MediaTypeDetector.swift */,
 				B00200000000000000000008 /* OptimizationCoordinator.swift */,
+				B00200000000000000000024 /* LaunchAtLoginManager.swift */,
+				B00200000000000000000023 /* StatsStore.swift */,
 				B00200000000000000000009 /* PDFOptimizer.swift */,
 				B00200000000000000000010 /* ToolDependencyManager.swift */,
 				B00200000000000000000011 /* ToolInstaller.swift */,
@@ -140,6 +156,7 @@
 				B00100000000000000000001 /* AppBranding.swift */,
 				610DCC74556F49B4987BC016 /* AppSettings.swift */,
 				B00200000000000000000013 /* ByteCountFormatting.swift */,
+				A1B2C3D4E5F6789012345678 /* FileCountFormatting.swift */,
 				990011223344556677889900 /* FileDatePreservation.swift */,
 				B00200000000000000000014 /* OutputPathBuilder.swift */,
 				B2C3D4E5F6A7488990112234 /* SafeFilename.swift */,
@@ -154,6 +171,7 @@
 				B00200000000000000000015 /* DropShelfPanel.swift */,
 				B00200000000000000000016 /* JobQueueView.swift */,
 				B00200000000000000000017 /* MainDropView.swift */,
+				B00200000000000000000025 /* StatsViews.swift */,
 				B00100000000000000000007 /* RootView.swift */,
 				0E58F090FFBE4CD68111AA5E /* SettingsView.swift */,
 			);
@@ -272,11 +290,17 @@
 				C06BBDDEA43E475C929DAC5A /* AppSettings.swift in Sources */,
 				A00100000000000000000001 /* AppBranding.swift in Sources */,
 				C00200000000000000000013 /* ByteCountFormatting.swift in Sources */,
+				F1E2D3C4B5A6978877665544 /* FileCountFormatting.swift in Sources */,
 				889900112233445566778899 /* FileDatePreservation.swift in Sources */,
 				C00200000000000000000014 /* OutputPathBuilder.swift in Sources */,
 				A1F2B3C4D5E6478990112233 /* SafeFilename.swift in Sources */,
 				AABBCCDDEEFF001122334455 /* SleepAssertion.swift in Sources */,
 				C00200000000000000000015 /* DropShelfPanel.swift in Sources */,
+				C00200000000000000000021 /* AppDelegate.swift in Sources */,
+				C00200000000000000000022 /* OptimizationStats.swift in Sources */,
+				C00200000000000000000023 /* StatsStore.swift in Sources */,
+				C00200000000000000000024 /* LaunchAtLoginManager.swift in Sources */,
+				C00200000000000000000025 /* StatsViews.swift in Sources */,
 				C00200000000000000000016 /* JobQueueView.swift in Sources */,
 				C00200000000000000000017 /* MainDropView.swift in Sources */,
 				A00100000000000000000007 /* RootView.swift in Sources */,

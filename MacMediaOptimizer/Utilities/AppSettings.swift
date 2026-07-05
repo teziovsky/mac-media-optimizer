@@ -7,16 +7,20 @@ enum AppSettings {
     private static let hotFolderPathKey = "hotFolderPath"
     private static let hotFolderBookmarkKey = "hotFolderBookmark"
     private static let hotFolderEnabledKey = "hotFolderEnabled"
+    private static let watchFolderPathsKey = "watchFolderPaths"
+    private static let watchFolderBookmarksKey = "watchFolderBookmarks"
     private static let maximumCompressionVideoModeKey = "maximumCompressionVideoMode"
     private static let shelfRequireModifierEnabledKey = "shelfRequireModifierEnabled"
     private static let shelfModifierKeyStorageKey = "shelfModifierKey"
     private static let shelfScreenCornerKey = "shelfScreenCorner"
+    private static let shelfAutoDismissSecondsKey = "shelfAutoDismissSeconds"
+    private static let launchAtLoginEnabledKey = "launchAtLoginEnabled"
     private static let toolPathPrefix = "toolPath."
 
     static var compressionPreset: CompressionPreset {
         get {
             let raw = UserDefaults.standard.integer(forKey: compressionPresetKey)
-            return CompressionPreset(rawValue: raw) ?? .visuallyLossless
+            return CompressionPreset(rawValue: raw) ?? .balanced
         }
         set {
             UserDefaults.standard.set(newValue.rawValue, forKey: compressionPresetKey)
@@ -78,50 +82,151 @@ enum AppSettings {
         set { UserDefaults.standard.set(newValue.rawValue, forKey: shelfScreenCornerKey) }
     }
 
+    static var shelfAutoDismissSeconds: Int {
+        get {
+            if UserDefaults.standard.object(forKey: shelfAutoDismissSecondsKey) == nil {
+                return ShelfAutoDismissDuration.default.rawValue
+            }
+            let stored = UserDefaults.standard.integer(forKey: shelfAutoDismissSecondsKey)
+            return ShelfAutoDismissDuration.normalized(seconds: stored).rawValue
+        }
+        set {
+            UserDefaults.standard.set(
+                ShelfAutoDismissDuration.normalized(seconds: newValue).rawValue,
+                forKey: shelfAutoDismissSecondsKey
+            )
+        }
+    }
+
+    static var launchAtLoginEnabled: Bool {
+        get { UserDefaults.standard.bool(forKey: launchAtLoginEnabledKey) }
+        set { UserDefaults.standard.set(newValue, forKey: launchAtLoginEnabledKey) }
+    }
+
     static var maximumCompressionVideoMode: Bool {
         get { UserDefaults.standard.bool(forKey: maximumCompressionVideoModeKey) }
         set { UserDefaults.standard.set(newValue, forKey: maximumCompressionVideoModeKey) }
     }
 
     static var hotFolderPath: String? {
-        get { UserDefaults.standard.string(forKey: hotFolderPathKey) }
-        set { UserDefaults.standard.set(newValue, forKey: hotFolderPathKey) }
+        get { watchFolderPaths.first }
+        set {
+            if let newValue {
+                watchFolderPaths = [newValue]
+            } else {
+                watchFolderPaths = []
+            }
+        }
     }
 
-    static func setHotFolder(_ url: URL) {
-        hotFolderPath = url.path
+    static var watchFolderPaths: [String] {
+        get {
+            migrateLegacyHotFolderIfNeeded()
+            return UserDefaults.standard.stringArray(forKey: watchFolderPathsKey) ?? []
+        }
+        set {
+            UserDefaults.standard.set(newValue, forKey: watchFolderPathsKey)
+        }
+    }
+
+    static var watchFolderBookmarks: [Data] {
+        get {
+            migrateLegacyHotFolderIfNeeded()
+            return UserDefaults.standard.array(forKey: watchFolderBookmarksKey) as? [Data] ?? []
+        }
+        set {
+            UserDefaults.standard.set(newValue, forKey: watchFolderBookmarksKey)
+        }
+    }
+
+    static func addWatchFolder(_ url: URL) {
+        migrateLegacyHotFolderIfNeeded()
+        var paths = watchFolderPaths
+        guard !paths.contains(url.path) else { return }
+        paths.append(url.path)
+        watchFolderPaths = paths
+
         if let bookmark = try? url.bookmarkData(
             options: .withSecurityScope,
             includingResourceValuesForKeys: nil,
             relativeTo: nil
         ) {
-            UserDefaults.standard.set(bookmark, forKey: hotFolderBookmarkKey)
+            var bookmarks = watchFolderBookmarks
+            bookmarks.append(bookmark)
+            watchFolderBookmarks = bookmarks
         }
     }
 
-    static func resolveHotFolder() -> URL? {
-        if let path = hotFolderPath {
+    static func removeWatchFolder(at path: String) {
+        migrateLegacyHotFolderIfNeeded()
+        var paths = watchFolderPaths
+        guard let index = paths.firstIndex(of: path) else { return }
+        paths.remove(at: index)
+        watchFolderPaths = paths
+
+        var bookmarks = watchFolderBookmarks
+        if bookmarks.indices.contains(index) {
+            bookmarks.remove(at: index)
+            watchFolderBookmarks = bookmarks
+        }
+    }
+
+    static func setHotFolder(_ url: URL) {
+        addWatchFolder(url)
+    }
+
+    static func resolveWatchFolders() -> [URL] {
+        migrateLegacyHotFolderIfNeeded()
+        var resolved: [URL] = []
+        let paths = watchFolderPaths
+        let bookmarks = watchFolderBookmarks
+
+        for (index, path) in paths.enumerated() {
             let url = URL(fileURLWithPath: path, isDirectory: true)
             if FileManager.default.fileExists(atPath: url.path) {
                 _ = url.startAccessingSecurityScopedResource()
-                return url
+                resolved.append(url)
+                continue
             }
+
+            guard bookmarks.indices.contains(index) else { continue }
+            var isStale = false
+            guard let bookmarkURL = try? URL(
+                resolvingBookmarkData: bookmarks[index],
+                options: .withSecurityScope,
+                relativeTo: nil,
+                bookmarkDataIsStale: &isStale
+            ) else {
+                continue
+            }
+            _ = bookmarkURL.startAccessingSecurityScopedResource()
+            resolved.append(bookmarkURL)
         }
-        guard let data = UserDefaults.standard.data(forKey: hotFolderBookmarkKey) else {
-            return nil
+
+        return resolved
+    }
+
+    static func resolveHotFolder() -> URL? {
+        resolveWatchFolders().first
+    }
+
+    private static func migrateLegacyHotFolderIfNeeded() {
+        guard UserDefaults.standard.object(forKey: watchFolderPathsKey) == nil else { return }
+
+        var paths: [String] = []
+        var bookmarks: [Data] = []
+
+        if let legacyPath = UserDefaults.standard.string(forKey: hotFolderPathKey) {
+            paths.append(legacyPath)
         }
-        var isStale = false
-        guard let url = try? URL(
-            resolvingBookmarkData: data,
-            options: .withSecurityScope,
-            relativeTo: nil,
-            bookmarkDataIsStale: &isStale
-        ) else {
-            return nil
+        if let legacyBookmark = UserDefaults.standard.data(forKey: hotFolderBookmarkKey) {
+            bookmarks.append(legacyBookmark)
         }
-        _ = url.startAccessingSecurityScopedResource()
-        hotFolderPath = url.path
-        return url
+
+        if !paths.isEmpty {
+            UserDefaults.standard.set(paths, forKey: watchFolderPathsKey)
+            UserDefaults.standard.set(bookmarks, forKey: watchFolderBookmarksKey)
+        }
     }
 
     static func toolPath(for tool: ExternalTool) -> String {

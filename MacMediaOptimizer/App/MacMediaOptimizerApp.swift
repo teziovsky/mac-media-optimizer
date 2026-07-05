@@ -3,26 +3,17 @@ import SwiftUI
 
 @main
 struct MacMediaOptimizerApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var appState = AppState()
 
     var body: some Scene {
-        WindowGroup {
-            RootView()
+        Settings {
+            SettingsView()
                 .environmentObject(appState)
-                .frame(minWidth: 720, minHeight: 640)
-                .task {
-                    appState.bootstrap()
-                }
         }
-        .windowStyle(.automatic)
         .commands {
             CommandGroup(replacing: .newItem) {}
             CommandGroup(after: .appSettings) {
-                Button(appState.shelfController.isVisible ? "Hide Drop Shelf" : "Show Drop Shelf") {
-                    appState.toggleShelf()
-                }
-                .keyboardShortcut("d", modifiers: [.command, .shift])
-
                 Button(appState.coordinator.isPaused ? "Resume Queue" : "Pause Queue") {
                     appState.coordinator.togglePause()
                 }
@@ -30,45 +21,42 @@ struct MacMediaOptimizerApp: App {
             }
         }
 
-        Settings {
-            SettingsView()
+        MenuBarExtra(AppBranding.appName, systemImage: AppBranding.menuBarIcon) {
+            MenuBarContentView()
                 .environmentObject(appState)
         }
+    }
+}
 
-        MenuBarExtra(AppBranding.appName, systemImage: "arrow.down.circle.fill") {
-            Button("Open Main Window") {
-                NSApp.activate(ignoringOtherApps: true)
-                for window in NSApp.windows where window.canBecomeMain {
-                    window.makeKeyAndOrderFront(nil)
-                    break
-                }
-            }
+private struct MenuBarContentView: View {
+    @EnvironmentObject private var appState: AppState
+    @Environment(\.openSettings) private var openSettings
 
-            Button(appState.shelfController.isVisible ? "Hide Drop Shelf" : "Show Drop Shelf") {
-                appState.toggleShelf()
-            }
+    var body: some View {
+        MenuBarStatsSection(summary: appState.statsStore.summary())
 
-            Divider()
+        Divider()
 
-            Button(appState.coordinator.isPaused ? "Resume Queue" : "Pause Queue") {
-                appState.coordinator.togglePause()
-            }
-
-            Button("Cancel All Jobs") {
-                appState.coordinator.cancelAll()
-            }
-            .disabled(!appState.coordinator.isProcessing)
-
-            Divider()
-
-            Button("Settings…") {
-                NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
-            }
-
-            Button("Quit") {
-                NSApp.terminate(nil)
-            }
-            .keyboardShortcut("q")
+        Button(appState.coordinator.isPaused ? "Resume Queue" : "Pause Queue") {
+            appState.coordinator.togglePause()
         }
+
+        Button("Cancel All Jobs") {
+            appState.coordinator.cancelAll()
+        }
+        .disabled(!appState.coordinator.hasCancellableJobs)
+
+        Divider()
+
+        Button("Settings…") {
+            NSApp.setActivationPolicy(.regular)
+            NSApp.activate(ignoringOtherApps: true)
+            openSettings()
+        }
+
+        Button("Quit") {
+            NSApp.terminate(nil)
+        }
+        .keyboardShortcut("q")
     }
 }

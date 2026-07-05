@@ -6,6 +6,7 @@ final class MediaTypeDetectorTests: XCTestCase {
         XCTAssertEqual(MediaTypeDetector.mediaKind(for: URL(fileURLWithPath: "/tmp/a.png")), .image)
         XCTAssertEqual(MediaTypeDetector.mediaKind(for: URL(fileURLWithPath: "/tmp/a.JPEG")), .image)
         XCTAssertEqual(MediaTypeDetector.mediaKind(for: URL(fileURLWithPath: "/tmp/a.heic")), .image)
+        XCTAssertEqual(MediaTypeDetector.mediaKind(for: URL(fileURLWithPath: "/tmp/a.bmp")), .image)
     }
 
     func testVideoExtensions() {

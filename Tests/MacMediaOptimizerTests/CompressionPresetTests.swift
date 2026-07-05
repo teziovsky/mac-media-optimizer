@@ -28,6 +28,9 @@ final class CompressionPresetTests: XCTestCase {
     }
 
     func testVipsJPEGOptions() {
-        XCTAssertEqual(CompressionPreset.balanced.vipsJPEGOptionsString(), "Q=85,optimize_coding,strip")
+        XCTAssertEqual(
+            CompressionPreset.balanced.vipsJPEGOptionsString(),
+            "Q=85,optimize_coding,trellis_quant,overshoot_deringing,interlace,optimize_scans,quant_table=3"
+        )
     }
 }

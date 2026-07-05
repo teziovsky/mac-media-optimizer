@@ -8,7 +8,7 @@ struct MainDropView: View {
 
     var body: some View {
         VStack(spacing: 20) {
-            StatsHeaderView(bytesSaved: appState.coordinator.lifetimeBytesSaved)
+            StatsHeaderView(summary: appState.statsStore.summary())
 
             dropZone
 
@@ -24,6 +24,12 @@ struct MainDropView: View {
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .toolbar {
+            ToolbarItem(placement: .automatic) {
+                Text(AppBranding.appName)
+                    .font(.headline)
+            }
+        }
     }
 
     private var dropZone: some View {
@@ -31,6 +37,7 @@ struct MainDropView: View {
             Image(systemName: "arrow.down.doc.fill")
                 .font(.system(size: 40))
                 .foregroundStyle(.secondary)
+                .symbolEffect(.bounce, value: isTargeted)
             Text(AppBranding.dropHint)
                 .font(.title3.weight(.semibold))
             Text(AppBranding.tagline)
@@ -42,30 +49,16 @@ struct MainDropView: View {
         .frame(minHeight: 120, idealHeight: 160, maxHeight: 200)
         .padding(20)
         .liquidGlassCard(cornerRadius: 20, interactive: true)
+        .scaleEffect(isTargeted ? 1.02 : 1)
+        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isTargeted)
         .overlay {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .strokeBorder(isTargeted ? Color.accentColor : Color.clear, lineWidth: 3)
+                .animation(.easeInOut(duration: 0.2), value: isTargeted)
         }
-        .onDrop(of: [.fileURL], isTargeted: $isTargeted) { providers in
+        .onDrop(of: AppState.supportedDropTypes, isTargeted: $isTargeted) { providers in
             appState.handleDrop(providers: providers)
             return true
-        }
-    }
-}
-
-struct StatsHeaderView: View {
-    let bytesSaved: Int64
-
-    var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(AppBranding.appName)
-                    .font(.system(size: 28, weight: .bold))
-                Text("Lifetime space saved: \(ByteCountFormatting.string(for: bytesSaved))")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
         }
     }
 }

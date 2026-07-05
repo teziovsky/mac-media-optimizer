@@ -25,6 +25,8 @@ struct OptimizationJob: Identifiable, Equatable, Sendable {
     var outputBytes: Int64?
     var outputURL: URL?
     var message: String?
+    var expiresAt: Date?
+    var pausedExpiryRemaining: TimeInterval?
 
     init(
         id: UUID = UUID(),
@@ -34,7 +36,9 @@ struct OptimizationJob: Identifiable, Equatable, Sendable {
         originalBytes: Int64 = 0,
         outputBytes: Int64? = nil,
         outputURL: URL? = nil,
-        message: String? = nil
+        message: String? = nil,
+        expiresAt: Date? = nil,
+        pausedExpiryRemaining: TimeInterval? = nil
     ) {
         self.id = id
         self.inputURL = inputURL
@@ -44,6 +48,8 @@ struct OptimizationJob: Identifiable, Equatable, Sendable {
         self.outputBytes = outputBytes
         self.outputURL = outputURL
         self.message = message
+        self.expiresAt = expiresAt
+        self.pausedExpiryRemaining = pausedExpiryRemaining
     }
 
     var bytesSaved: Int64 {

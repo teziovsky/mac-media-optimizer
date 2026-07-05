@@ -54,7 +54,7 @@ enum ImageOptimizer {
         case "jpg", "jpeg":
             options = preset.vipsJPEGOptionsString()
         case "webp":
-            options = "Q=\(preset.webpQuality),strip"
+            options = "Q=\(preset.webpQuality)"
         default:
             options = "Q=\(preset.jpegQuality),strip"
         }
@@ -73,7 +73,7 @@ enum ImageOptimizer {
         preset: CompressionPreset
     ) throws {
         guard let source = CGImageSourceCreateWithURL(inputURL as CFURL, nil),
-              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+              CGImageSourceGetCount(source) > 0 else {
             throw ImageOptimizerError.cannotReadImage
         }
 
@@ -88,7 +88,7 @@ enum ImageOptimizer {
             throw ImageOptimizerError.cannotWriteImage
         }
 
-        var properties: [CFString: Any] = [:]
+        var properties = (CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]) ?? [:]
         switch type {
         case .jpeg:
             properties[kCGImageDestinationLossyCompressionQuality] = Double(preset.jpegQuality) / 100.0
@@ -98,7 +98,7 @@ enum ImageOptimizer {
             break
         }
 
-        CGImageDestinationAddImage(destination, image, properties as CFDictionary)
+        CGImageDestinationAddImageFromSource(destination, source, 0, properties as CFDictionary)
         guard CGImageDestinationFinalize(destination) else {
             throw ImageOptimizerError.cannotWriteImage
         }
@@ -111,7 +111,17 @@ enum ImageOptimizer {
         case "webp": return .webP
         case "heic", "heif": return .heic
         case "tif", "tiff": return .tiff
-        default: return nil
+        default:
+            guard let type = UTType(filenameExtension: ext),
+                  type.conforms(to: .image),
+                  supportedDestinationTypes.contains(type.identifier as CFString) else {
+                return nil
+            }
+            return type
         }
+    }
+
+    private static var supportedDestinationTypes: [CFString] {
+        CGImageDestinationCopyTypeIdentifiers() as? [CFString] ?? []
     }
 }
