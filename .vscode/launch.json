@@ -1,0 +1,24 @@
+{
+  "configurations": [
+    {
+      "type": "swift",
+      "request": "launch",
+      "args": [],
+      "cwd": "${workspaceFolder:mac-photo-organizer}",
+      "name": "Debug MacMediaOptimizer",
+      "target": "MacMediaOptimizer",
+      "configuration": "debug",
+      "preLaunchTask": "swift: Build Debug MacMediaOptimizer"
+    },
+    {
+      "type": "swift",
+      "request": "launch",
+      "args": [],
+      "cwd": "${workspaceFolder:mac-photo-organizer}",
+      "name": "Release MacMediaOptimizer",
+      "target": "MacMediaOptimizer",
+      "configuration": "release",
+      "preLaunchTask": "swift: Build Release MacMediaOptimizer"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "mac-media-optimizer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mac Media Optimizer — native macOS app to organize iCloud Photos albums and finalize drone footage projects",
+  "license": "MIT",
+  "author": "teziovsky",
+  "scripts": {
+    "open": "open MacMediaOptimizer.xcodeproj",
+    "swift:build": "swift build",
+    "swift:clean": "swift package clean && rm -rf .build",
+    "clean": "rm -rf build dist && xcodebuild -project MacMediaOptimizer.xcodeproj -scheme MacMediaOptimizer -derivedDataPath build/DerivedData clean",
+    "build": "xcodebuild -project MacMediaOptimizer.xcodeproj -scheme MacMediaOptimizer -configuration Debug -derivedDataPath build/DerivedData build CODE_SIGNING_ALLOWED=NO",
+    "clean:build": "npm run clean && npm run build",
+    "build:production": "xcodebuild -project MacMediaOptimizer.xcodeproj -scheme MacMediaOptimizer -configuration Release -derivedDataPath build/DerivedData build CODE_SIGNING_ALLOWED=NO",
+    "run": "npm run build && open build/DerivedData/Build/Products/Debug/MacMediaOptimizer.app",
+    "lint": "swiftlint lint",
+    "lint:fix": "swiftlint --fix && swiftlint lint",
+    "test": "swift test",
+    "release": "npm run build:production && rm -rf dist && mkdir -p dist && ditto build/DerivedData/Build/Products/Release/MacMediaOptimizer.app dist/MacMediaOptimizer.app && ditto -c -k --sequesterRsrc --keepParent dist/MacMediaOptimizer.app dist/MacMediaOptimizer-macOS.zip && echo 'Release artifacts: dist/MacMediaOptimizer.app dist/MacMediaOptimizer-macOS.zip'",
+    "install": "bash scripts/install-to-applications.sh",
+    "install:open": "bash scripts/install-to-applications.sh --open"
+  }
+}
