@@ -4,6 +4,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     case general
     case optimization
     case shelf
+    case pipelines
     case folders
     case dependencies
 
@@ -14,6 +15,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .general: return "General"
         case .optimization: return "Optimization"
         case .shelf: return "Shelf"
+        case .pipelines: return "Pipelines"
         case .folders: return "Folders"
         case .dependencies: return "Dependencies"
         }
@@ -24,6 +26,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .general: return "gearshape"
         case .optimization: return "slider.horizontal.3"
         case .shelf: return "tray.and.arrow.down"
+        case .pipelines: return "arrow.triangle.branch"
         case .folders: return "folder"
         case .dependencies: return "shippingbox"
         }

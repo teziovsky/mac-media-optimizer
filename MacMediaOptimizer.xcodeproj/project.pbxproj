@@ -30,6 +30,10 @@
 		F1E2D3C4B5A6978877665544 /* FileCountFormatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6789012345678 /* FileCountFormatting.swift */; };
 		889900112233445566778899 /* FileDatePreservation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 990011223344556677889900 /* FileDatePreservation.swift */; };
 		C00200000000000000000014 /* OutputPathBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000014 /* OutputPathBuilder.swift */; };
+		C00200000000000000000029 /* PathDisplayFormatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000029 /* PathDisplayFormatting.swift */; };
+		C00200000000000000000030 /* DragPasteboardValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000030 /* DragPasteboardValidator.swift */; };
+		C00200000000000000000031 /* SupportedMediaCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000031 /* SupportedMediaCollector.swift */; };
+		C00200000000000000000032 /* PasteboardDropTarget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000032 /* PasteboardDropTarget.swift */; };
 		A1F2B3C4D5E6478990112233 /* SafeFilename.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F6A7488990112234 /* SafeFilename.swift */; };
 		AABBCCDDEEFF001122334455 /* SleepAssertion.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBCCDDEEFF00112233445566 /* SleepAssertion.swift */; };
 		C00200000000000000000015 /* DropShelfPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000015 /* DropShelfPanel.swift */; };
@@ -42,6 +46,19 @@
 		C00200000000000000000017 /* MainDropView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000017 /* MainDropView.swift */; };
 		A00100000000000000000007 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00100000000000000000007 /* RootView.swift */; };
 		7ECD01CA2B604C1290A9B7DA /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E58F090FFBE4CD68111AA5E /* SettingsView.swift */; };
+		C00200000000000000000026 /* ProcessingPipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000026 /* ProcessingPipeline.swift */; };
+		C00200000000000000000027 /* ImagePipelineProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000027 /* ImagePipelineProcessor.swift */; };
+		C00200000000000000000028 /* PipelinesSettingsPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000028 /* PipelinesSettingsPane.swift */; };
+		C00200000000000000000033 /* MediaDimensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000033 /* MediaDimensions.swift */; };
+		C00200000000000000000034 /* JobExpiryController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000034 /* JobExpiryController.swift */; };
+		C00200000000000000000035 /* OptimizationJobProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000035 /* OptimizationJobProcessor.swift */; };
+		C00200000000000000000036 /* MediaMetadata.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000036 /* MediaMetadata.swift */; };
+		C00200000000000000000037 /* QuickLookPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000037 /* QuickLookPreview.swift */; };
+		C00200000000000000000038 /* ShelfFileDragSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000038 /* ShelfFileDragSupport.swift */; };
+		C00200000000000000000039 /* FloatingJobTilesPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000039 /* FloatingJobTilesPanel.swift */; };
+		C00200000000000000000040 /* FloatingJobTileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000040 /* FloatingJobTileView.swift */; };
+		C00200000000000000000041 /* ShelfTileLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000041 /* ShelfTileLayout.swift */; };
+		C00200000000000000000042 /* ShelfPreviewImageCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00200000000000000000042 /* ShelfPreviewImageCache.swift */; };
 		0FF1B5869E37421096AD477E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CCEC6AF34D2A457CA48F3ED4 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
@@ -73,6 +90,10 @@
 		A1B2C3D4E5F6789012345678 /* FileCountFormatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileCountFormatting.swift; sourceTree = "<group>"; };
 		990011223344556677889900 /* FileDatePreservation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileDatePreservation.swift; sourceTree = "<group>"; };
 		B00200000000000000000014 /* OutputPathBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutputPathBuilder.swift; sourceTree = "<group>"; };
+		B00200000000000000000029 /* PathDisplayFormatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PathDisplayFormatting.swift; sourceTree = "<group>"; };
+		B00200000000000000000030 /* DragPasteboardValidator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DragPasteboardValidator.swift; sourceTree = "<group>"; };
+		B00200000000000000000031 /* SupportedMediaCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportedMediaCollector.swift; sourceTree = "<group>"; };
+		B00200000000000000000032 /* PasteboardDropTarget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteboardDropTarget.swift; sourceTree = "<group>"; };
 		B2C3D4E5F6A7488990112234 /* SafeFilename.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafeFilename.swift; sourceTree = "<group>"; };
 		BBCCDDEEFF00112233445566 /* SleepAssertion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepAssertion.swift; sourceTree = "<group>"; };
 		B00200000000000000000015 /* DropShelfPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DropShelfPanel.swift; sourceTree = "<group>"; };
@@ -85,6 +106,19 @@
 		B00200000000000000000017 /* MainDropView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainDropView.swift; sourceTree = "<group>"; };
 		B00100000000000000000007 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		0E58F090FFBE4CD68111AA5E /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		B00200000000000000000026 /* ProcessingPipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessingPipeline.swift; sourceTree = "<group>"; };
+		B00200000000000000000027 /* ImagePipelineProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImagePipelineProcessor.swift; sourceTree = "<group>"; };
+		B00200000000000000000028 /* PipelinesSettingsPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipelinesSettingsPane.swift; sourceTree = "<group>"; };
+		B00200000000000000000033 /* MediaDimensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaDimensions.swift; sourceTree = "<group>"; };
+		B00200000000000000000034 /* JobExpiryController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JobExpiryController.swift; sourceTree = "<group>"; };
+		B00200000000000000000035 /* OptimizationJobProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OptimizationJobProcessor.swift; sourceTree = "<group>"; };
+		B00200000000000000000036 /* MediaMetadata.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaMetadata.swift; sourceTree = "<group>"; };
+		B00200000000000000000037 /* QuickLookPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickLookPreview.swift; sourceTree = "<group>"; };
+		B00200000000000000000038 /* ShelfFileDragSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShelfFileDragSupport.swift; sourceTree = "<group>"; };
+		B00200000000000000000039 /* FloatingJobTilesPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingJobTilesPanel.swift; sourceTree = "<group>"; };
+		B00200000000000000000040 /* FloatingJobTileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingJobTileView.swift; sourceTree = "<group>"; };
+		B00200000000000000000041 /* ShelfTileLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShelfTileLayout.swift; sourceTree = "<group>"; };
+		B00200000000000000000042 /* ShelfPreviewImageCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShelfPreviewImageCache.swift; sourceTree = "<group>"; };
 		334455667788990011223344 /* MacMediaOptimizer.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MacMediaOptimizer.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -122,9 +156,11 @@
 			children = (
 				B00200000000000000000001 /* CompressionPreset.swift */,
 				B00200000000000000000002 /* OptimizationJob.swift */,
+				B00200000000000000000033 /* MediaDimensions.swift */,
 				B00200000000000000000022 /* OptimizationStats.swift */,
 				B00200000000000000000018 /* ShelfSettings.swift */,
 				B00200000000000000000020 /* SettingsPane.swift */,
+				B00200000000000000000026 /* ProcessingPipeline.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -137,8 +173,11 @@
 				B00200000000000000000004 /* GIFOptimizer.swift */,
 				B00200000000000000000005 /* HotFolderWatcher.swift */,
 				B00200000000000000000006 /* ImageOptimizer.swift */,
+				B00200000000000000000027 /* ImagePipelineProcessor.swift */,
 				B00200000000000000000007 /* MediaTypeDetector.swift */,
 				B00200000000000000000008 /* OptimizationCoordinator.swift */,
+				B00200000000000000000034 /* JobExpiryController.swift */,
+				B00200000000000000000035 /* OptimizationJobProcessor.swift */,
 				B00200000000000000000024 /* LaunchAtLoginManager.swift */,
 				B00200000000000000000023 /* StatsStore.swift */,
 				B00200000000000000000009 /* PDFOptimizer.swift */,
@@ -159,6 +198,14 @@
 				A1B2C3D4E5F6789012345678 /* FileCountFormatting.swift */,
 				990011223344556677889900 /* FileDatePreservation.swift */,
 				B00200000000000000000014 /* OutputPathBuilder.swift */,
+				B00200000000000000000029 /* PathDisplayFormatting.swift */,
+				B00200000000000000000030 /* DragPasteboardValidator.swift */,
+				B00200000000000000000031 /* SupportedMediaCollector.swift */,
+				B00200000000000000000032 /* PasteboardDropTarget.swift */,
+				B00200000000000000000036 /* MediaMetadata.swift */,
+				B00200000000000000000037 /* QuickLookPreview.swift */,
+				B00200000000000000000042 /* ShelfPreviewImageCache.swift */,
+				B00200000000000000000038 /* ShelfFileDragSupport.swift */,
 				B2C3D4E5F6A7488990112234 /* SafeFilename.swift */,
 				BBCCDDEEFF00112233445566 /* SleepAssertion.swift */,
 			);
@@ -169,11 +216,15 @@
 			isa = PBXGroup;
 			children = (
 				B00200000000000000000015 /* DropShelfPanel.swift */,
+				B00200000000000000000039 /* FloatingJobTilesPanel.swift */,
+				B00200000000000000000040 /* FloatingJobTileView.swift */,
+				B00200000000000000000041 /* ShelfTileLayout.swift */,
 				B00200000000000000000016 /* JobQueueView.swift */,
 				B00200000000000000000017 /* MainDropView.swift */,
 				B00200000000000000000025 /* StatsViews.swift */,
 				B00100000000000000000007 /* RootView.swift */,
 				0E58F090FFBE4CD68111AA5E /* SettingsView.swift */,
+				B00200000000000000000028 /* PipelinesSettingsPane.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -293,6 +344,10 @@
 				F1E2D3C4B5A6978877665544 /* FileCountFormatting.swift in Sources */,
 				889900112233445566778899 /* FileDatePreservation.swift in Sources */,
 				C00200000000000000000014 /* OutputPathBuilder.swift in Sources */,
+				C00200000000000000000029 /* PathDisplayFormatting.swift in Sources */,
+				C00200000000000000000030 /* DragPasteboardValidator.swift in Sources */,
+				C00200000000000000000031 /* SupportedMediaCollector.swift in Sources */,
+				C00200000000000000000032 /* PasteboardDropTarget.swift in Sources */,
 				A1F2B3C4D5E6478990112233 /* SafeFilename.swift in Sources */,
 				AABBCCDDEEFF001122334455 /* SleepAssertion.swift in Sources */,
 				C00200000000000000000015 /* DropShelfPanel.swift in Sources */,
@@ -305,6 +360,19 @@
 				C00200000000000000000017 /* MainDropView.swift in Sources */,
 				A00100000000000000000007 /* RootView.swift in Sources */,
 				7ECD01CA2B604C1290A9B7DA /* SettingsView.swift in Sources */,
+				C00200000000000000000026 /* ProcessingPipeline.swift in Sources */,
+				C00200000000000000000027 /* ImagePipelineProcessor.swift in Sources */,
+				C00200000000000000000028 /* PipelinesSettingsPane.swift in Sources */,
+				C00200000000000000000033 /* MediaDimensions.swift in Sources */,
+				C00200000000000000000034 /* JobExpiryController.swift in Sources */,
+				C00200000000000000000035 /* OptimizationJobProcessor.swift in Sources */,
+				C00200000000000000000036 /* MediaMetadata.swift in Sources */,
+				C00200000000000000000037 /* QuickLookPreview.swift in Sources */,
+				C00200000000000000000038 /* ShelfFileDragSupport.swift in Sources */,
+				C00200000000000000000039 /* FloatingJobTilesPanel.swift in Sources */,
+				C00200000000000000000040 /* FloatingJobTileView.swift in Sources */,
+				C00200000000000000000041 /* ShelfTileLayout.swift in Sources */,
+				C00200000000000000000042 /* ShelfPreviewImageCache.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

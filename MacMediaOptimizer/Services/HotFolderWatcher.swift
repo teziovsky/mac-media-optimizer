@@ -89,9 +89,9 @@ final class HotFolderWatcher: ObservableObject {
 
         for path in added {
             let url = URL(fileURLWithPath: path)
-            if MediaTypeDetector.isSupported(url) {
-                onNewFile?(url)
-            }
+            guard MediaTypeDetector.isSupported(url) else { continue }
+            guard !OutputPathBuilder.isGeneratedOutput(for: url) else { continue }
+            onNewFile?(url)
         }
     }
 

@@ -107,11 +107,11 @@ private struct JobRowView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(job.filename)
                     .font(.system(size: 14, weight: .medium))
-                    .lineLimit(1)
+                    .truncatedHoverTooltip(job.filename)
                 Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                    .truncatedHoverTooltip(subtitle, lineLimit: 2)
                 if job.status == .running {
                     ProgressView()
                         .controlSize(.small)
@@ -119,6 +119,20 @@ private struct JobRowView: View {
             }
 
             Spacer(minLength: 8)
+
+            if job.status == .failed, let message = job.message, !message.isEmpty {
+                Button {
+                    PasteboardUtility.copy(message)
+                } label: {
+                    Image(systemName: "doc.on.doc")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .frame(width: 28, height: 28)
+                .contentShape(Rectangle())
+                .help("Copy error message")
+            }
 
             if job.bytesSaved > 0 {
                 Text("−\(ByteCountFormatting.string(for: job.bytesSaved))")

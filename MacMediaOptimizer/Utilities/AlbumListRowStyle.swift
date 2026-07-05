@@ -1,4 +1,27 @@
+import AppKit
 import SwiftUI
+
+enum PasteboardUtility {
+    static func copy(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+    }
+
+    static func copyFile(_ url: URL) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.writeObjects([url as NSURL])
+    }
+}
+
+extension View {
+    /// Truncates text and shows the full value in a hover tooltip on macOS.
+    func truncatedHoverTooltip(_ text: String, lineLimit: Int = 1) -> some View {
+        self
+            .lineLimit(lineLimit)
+            .truncationMode(.tail)
+            .help(text)
+    }
+}
 
 extension View {
     /// Applies a Liquid Glass surface (macOS 26+) with a material fallback on earlier systems.

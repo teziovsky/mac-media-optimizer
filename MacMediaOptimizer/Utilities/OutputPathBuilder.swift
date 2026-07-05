@@ -17,13 +17,13 @@ enum SaveMode: String, CaseIterable, Identifiable, Codable {
 enum OutputPathBuilder {
     static let optimizedSuffix = "-optimized"
 
-    static func outputURL(for inputURL: URL, saveMode: SaveMode) -> URL {
+    static func outputURL(for inputURL: URL, saveMode: SaveMode, outputExtension: String? = nil) -> URL {
         switch saveMode {
         case .copyWithSuffix:
-            return optimizedSiblingURL(for: inputURL)
+            return optimizedSiblingURL(for: inputURL, outputExtension: outputExtension)
         case .replaceInPlace:
+            let ext = outputExtension ?? inputURL.pathExtension
             let tempName = inputURL.deletingPathExtension().lastPathComponent + ".optimizing"
-            let ext = inputURL.pathExtension
             let tempURL = inputURL.deletingLastPathComponent()
                 .appendingPathComponent(tempName)
                 .appendingPathExtension(ext)
@@ -31,9 +31,9 @@ enum OutputPathBuilder {
         }
     }
 
-    static func optimizedSiblingURL(for inputURL: URL) -> URL {
+    static func optimizedSiblingURL(for inputURL: URL, outputExtension: String? = nil) -> URL {
         let base = inputURL.deletingPathExtension().lastPathComponent
-        let ext = inputURL.pathExtension
+        let ext = outputExtension ?? inputURL.pathExtension
         let directory = inputURL.deletingLastPathComponent()
         if ext.isEmpty {
             return directory.appendingPathComponent(base + optimizedSuffix)
@@ -41,6 +41,21 @@ enum OutputPathBuilder {
         return directory
             .appendingPathComponent(base + optimizedSuffix)
             .appendingPathExtension(ext)
+    }
+
+    /// Returns true for optimizer-generated outputs that should not be re-processed.
+    static func isGeneratedOutput(for url: URL) -> Bool {
+        let stem = url.deletingPathExtension().lastPathComponent
+        if stem.hasSuffix(optimizedSuffix) {
+            return true
+        }
+        if stem.hasSuffix(".optimizing") {
+            return true
+        }
+        if url.pathExtension == "backup-original" {
+            return true
+        }
+        return false
     }
 
     static func finalURL(afterWriting tempURL: URL, inputURL: URL, saveMode: SaveMode) -> URL {

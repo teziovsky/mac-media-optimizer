@@ -16,6 +16,9 @@ enum AppSettings {
     private static let shelfAutoDismissSecondsKey = "shelfAutoDismissSeconds"
     private static let launchAtLoginEnabledKey = "launchAtLoginEnabled"
     private static let toolPathPrefix = "toolPath."
+    private static let processingPipelinesKey = "processingPipelines"
+    private static let shelfLayoutPresetKey = "shelfLayoutPreset"
+    private static let shelfProcessSlotsKey = "shelfProcessSlots"
 
     static var compressionPreset: CompressionPreset {
         get {
@@ -62,13 +65,20 @@ enum AppSettings {
 
     static var shelfModifierKey: ShelfModifierKey {
         get {
+            if UserDefaults.standard.object(forKey: shelfRequireModifierEnabledKey) != nil,
+               !UserDefaults.standard.bool(forKey: shelfRequireModifierEnabledKey) {
+                return .none
+            }
             guard let raw = UserDefaults.standard.string(forKey: shelfModifierKeyStorageKey),
                   let key = ShelfModifierKey(rawValue: raw) else {
                 return .shift
             }
             return key
         }
-        set { UserDefaults.standard.set(newValue.rawValue, forKey: shelfModifierKeyStorageKey) }
+        set {
+            UserDefaults.standard.set(newValue.rawValue, forKey: shelfModifierKeyStorageKey)
+            UserDefaults.standard.set(newValue != .none, forKey: shelfRequireModifierEnabledKey)
+        }
     }
 
     static var shelfScreenCorner: ShelfScreenCorner {
@@ -239,5 +249,75 @@ enum AppSettings {
 
     static var toolPaths: [ExternalTool: String] {
         Dictionary(uniqueKeysWithValues: ExternalTool.allCases.map { ($0, toolPath(for: $0)) })
+    }
+
+    static var processingPipelines: [ProcessingPipeline] {
+        get {
+            guard let data = UserDefaults.standard.data(forKey: processingPipelinesKey),
+                  let decoded = try? JSONDecoder().decode([ProcessingPipeline].self, from: data) else {
+                return PipelineSettings.defaultPipelines()
+            }
+            return decoded.isEmpty ? PipelineSettings.defaultPipelines() : decoded
+        }
+        set {
+            let data = try? JSONEncoder().encode(newValue)
+            UserDefaults.standard.set(data, forKey: processingPipelinesKey)
+            shelfProcessSlots = PipelineSettings.normalizeSlots(
+                shelfProcessSlots,
+                layout: shelfLayoutPreset,
+                pipelines: newValue
+            )
+        }
+    }
+
+    static var shelfLayoutPreset: ShelfLayoutPreset {
+        get {
+            guard let raw = UserDefaults.standard.string(forKey: shelfLayoutPresetKey),
+                  let preset = ShelfLayoutPreset(rawValue: raw) else {
+                return PipelineSettings.defaultLayout()
+            }
+            return preset
+        }
+        set {
+            UserDefaults.standard.set(newValue.rawValue, forKey: shelfLayoutPresetKey)
+            shelfProcessSlots = PipelineSettings.normalizeSlots(
+                shelfProcessSlots,
+                layout: newValue,
+                pipelines: processingPipelines
+            )
+        }
+    }
+
+    static var shelfProcessSlots: [ShelfProcessSlot] {
+        get {
+            let layout = shelfLayoutPreset
+            let pipelines = processingPipelines
+
+            guard let data = UserDefaults.standard.data(forKey: shelfProcessSlotsKey),
+                  let decoded = try? JSONDecoder().decode([ShelfProcessSlot].self, from: data) else {
+                return PipelineSettings.defaultSlots(pipelines: pipelines, layout: layout)
+            }
+
+            return PipelineSettings.normalizeSlots(decoded, layout: layout, pipelines: pipelines)
+        }
+        set {
+            let normalized = PipelineSettings.normalizeSlots(
+                newValue,
+                layout: shelfLayoutPreset,
+                pipelines: processingPipelines
+            )
+            let data = try? JSONEncoder().encode(normalized)
+            UserDefaults.standard.set(data, forKey: shelfProcessSlotsKey)
+        }
+    }
+
+    static func pipeline(for id: UUID) -> ProcessingPipeline? {
+        processingPipelines.first { $0.id == id }
+    }
+
+    static func resolvedPipeline(for assignment: ProcessAssignment) -> ProcessingPipeline? {
+        guard case let .pipeline(id) = assignment else { return nil }
+        guard let pipeline = pipeline(for: id), pipeline.isEnabled else { return nil }
+        return pipeline
     }
 }

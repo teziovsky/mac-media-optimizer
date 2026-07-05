@@ -25,6 +25,8 @@ let package = Package(
                 .linkedFramework("AVFoundation"),
                 .linkedFramework("UniformTypeIdentifiers"),
                 .linkedFramework("ImageIO"),
+                .linkedFramework("QuickLookUI"),
+                .linkedFramework("PDFKit"),
             ],
             plugins: [
                 .plugin(name: "SwiftLintBuildToolPlugin", package: "SwiftLintPlugins"),

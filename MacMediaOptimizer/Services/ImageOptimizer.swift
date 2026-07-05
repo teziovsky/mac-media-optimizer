@@ -29,15 +29,30 @@ enum ImageOptimizer {
         }
 
         if let vipsURL {
-            try await optimizeWithVips(
-                vipsURL: vipsURL,
-                inputURL: inputURL,
-                outputURL: outputURL,
-                preset: preset
-            )
+            do {
+                try await optimizeWithVips(
+                    vipsURL: vipsURL,
+                    inputURL: inputURL,
+                    outputURL: outputURL,
+                    preset: preset
+                )
+            } catch {
+                if case CLIProcessError.cancelled = error {
+                    throw error
+                }
+                try optimizeWithImageIO(inputURL: inputURL, outputURL: outputURL, preset: preset)
+            }
         } else {
             try optimizeWithImageIO(inputURL: inputURL, outputURL: outputURL, preset: preset)
         }
+    }
+
+    static func vipsLoadPath(for inputURL: URL) -> String {
+        let ext = inputURL.pathExtension.lowercased()
+        if ext == "heic" || ext == "heif" {
+            return inputURL.path + "[unlimited]"
+        }
+        return inputURL.path
     }
 
     private static func optimizeWithVips(
@@ -62,7 +77,7 @@ enum ImageOptimizer {
         let target = outputURL.path + "[\(options)]"
         _ = try await CLIProcessRunner.run(
             executable: vipsURL,
-            arguments: ["copy", inputURL.path, target],
+            arguments: ["copy", vipsLoadPath(for: inputURL), target],
             label: inputURL.lastPathComponent
         )
     }
@@ -73,27 +88,33 @@ enum ImageOptimizer {
         preset: CompressionPreset
     ) throws {
         guard let source = CGImageSourceCreateWithURL(inputURL as CFURL, nil),
-              CGImageSourceGetCount(source) > 0 else {
+            CGImageSourceGetCount(source) > 0
+        else {
             throw ImageOptimizerError.cannotReadImage
         }
 
         let ext = inputURL.pathExtension.lowercased()
         let type = outputUTType(for: ext) ?? .jpeg
-        guard let destination = CGImageDestinationCreateWithURL(
-            outputURL as CFURL,
-            type.identifier as CFString,
-            1,
-            nil
-        ) else {
+        guard
+            let destination = CGImageDestinationCreateWithURL(
+                outputURL as CFURL,
+                type.identifier as CFString,
+                1,
+                nil
+            )
+        else {
             throw ImageOptimizerError.cannotWriteImage
         }
 
-        var properties = (CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]) ?? [:]
+        var properties =
+            (CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]) ?? [:]
         switch type {
         case .jpeg:
-            properties[kCGImageDestinationLossyCompressionQuality] = Double(preset.jpegQuality) / 100.0
+            properties[kCGImageDestinationLossyCompressionQuality] =
+                Double(preset.jpegQuality) / 100.0
         case .png:
-            properties[kCGImageDestinationLossyCompressionQuality] = preset.pngPaletteColors == nil ? 1.0 : 0.9
+            properties[kCGImageDestinationLossyCompressionQuality] =
+                preset.pngPaletteColors == nil ? 1.0 : 0.9
         default:
             break
         }
@@ -113,8 +134,9 @@ enum ImageOptimizer {
         case "tif", "tiff": return .tiff
         default:
             guard let type = UTType(filenameExtension: ext),
-                  type.conforms(to: .image),
-                  supportedDestinationTypes.contains(type.identifier as CFString) else {
+                type.conforms(to: .image),
+                supportedDestinationTypes.contains(type.identifier as CFString)
+            else {
                 return nil
             }
             return type

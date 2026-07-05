@@ -7,13 +7,46 @@ enum VideoOptimizerError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case let .exportFailed(message): return message
+        case .exportFailed(let message): return message
         case .exportCancelled: return "Video export was cancelled."
         }
     }
 }
 
 enum VideoOptimizer {
+    private final class ActiveExportRegistry: @unchecked Sendable {
+        static let shared = ActiveExportRegistry()
+        private let lock = NSLock()
+        private var exportSession: AVAssetExportSession?
+
+        func register(_ session: AVAssetExportSession) {
+            lock.lock()
+            defer { lock.unlock() }
+            exportSession = session
+        }
+
+        func unregister(_ session: AVAssetExportSession) {
+            lock.lock()
+            defer { lock.unlock() }
+            if exportSession === session {
+                exportSession = nil
+            }
+        }
+
+        func cancelActive() {
+            lock.lock()
+            let session = exportSession
+            exportSession = nil
+            lock.unlock()
+
+            session?.cancelExport()
+        }
+    }
+
+    static func cancelActiveExport() {
+        ActiveExportRegistry.shared.cancelActive()
+    }
+
     static func optimize(
         inputURL: URL,
         outputURL: URL,
@@ -43,6 +76,9 @@ enum VideoOptimizer {
                     preset: preset
                 )
             } catch {
+                if case VideoOptimizerError.exportCancelled = error {
+                    throw error
+                }
                 if let ffmpegURL {
                     try await optimizeWithFFmpeg(
                         ffmpegURL: ffmpegURL,
@@ -64,10 +100,12 @@ enum VideoOptimizer {
         preset: CompressionPreset
     ) async throws {
         let asset = AVURLAsset(url: inputURL)
-        guard let exportSession = AVAssetExportSession(
-            asset: asset,
-            presetName: AVAssetExportPresetHEVCHighestQuality
-        ) else {
+        guard
+            let exportSession = AVAssetExportSession(
+                asset: asset,
+                presetName: AVAssetExportPresetHEVCHighestQuality
+            )
+        else {
             throw VideoOptimizerError.exportFailed("Could not create export session.")
         }
 
@@ -76,23 +114,29 @@ enum VideoOptimizer {
         exportSession.shouldOptimizeForNetworkUse = true
         exportSession.metadata = try await asset.load(.metadata)
 
+        ActiveExportRegistry.shared.register(exportSession)
+
         if #available(macOS 15.0, *) {
             // Quality hint via export preset selection; finer control uses ffmpeg fallback.
             _ = preset.hevcQuality
         }
 
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+        try await withCheckedThrowingContinuation {
+            (continuation: CheckedContinuation<Void, Error>) in
             exportSession.exportAsynchronously {
+                ActiveExportRegistry.shared.unregister(exportSession)
                 switch exportSession.status {
                 case .completed:
                     continuation.resume()
                 case .cancelled:
                     continuation.resume(throwing: VideoOptimizerError.exportCancelled)
                 case .failed:
-                    let message = exportSession.error?.localizedDescription ?? "Unknown export error"
+                    let message =
+                        exportSession.error?.localizedDescription ?? "Unknown export error"
                     continuation.resume(throwing: VideoOptimizerError.exportFailed(message))
                 default:
-                    continuation.resume(throwing: VideoOptimizerError.exportFailed("Unexpected export status."))
+                    continuation.resume(
+                        throwing: VideoOptimizerError.exportFailed("Unexpected export status."))
                 }
             }
         }
@@ -105,13 +149,15 @@ enum VideoOptimizer {
         preset: CompressionPreset,
         useAV1: Bool
     ) async throws {
-        var arguments = ["-y", "-i", inputURL.path, "-map_metadata", "0", "-c:a", "aac", "-b:a", "128k"]
+        var arguments = [
+            "-y", "-i", inputURL.path, "-map_metadata", "0", "-c:a", "aac", "-b:a", "128k",
+        ]
         if useAV1 {
             arguments += ["-c:v", "libsvtav1", "-crf", String(preset.ffmpegCRF), "-preset", "6"]
         } else {
             arguments += [
                 "-c:v", "hevc_videotoolbox",
-                "-q:v", String(max(1, min(100, Int(preset.hevcQuality * 100))))
+                "-q:v", String(max(1, min(100, Int(preset.hevcQuality * 100)))),
             ]
         }
         arguments.append(outputURL.path)

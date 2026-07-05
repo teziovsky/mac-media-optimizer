@@ -5,11 +5,12 @@ import UniformTypeIdentifiers
 
 @MainActor
 final class AppState: ObservableObject {
-    static let supportedDropTypes: [UTType] = [.fileURL, .image]
+    static let supportedDropTypes: [UTType] = [.fileURL, .folder, .directory, .image]
 
     let statsStore = StatsStore()
     let coordinator: OptimizationCoordinator
     let shelfController = DropShelfPanelController()
+    let jobTilesController = FloatingJobTilesPanelController()
     let dragShelfMonitor = DragShelfMonitor()
     let hotFolderWatcher = HotFolderWatcher()
     let toolInstaller = ToolInstaller()
@@ -32,6 +33,10 @@ final class AppState: ObservableObject {
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
 
+        jobTilesController.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+
         dragShelfMonitor.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
@@ -48,7 +53,16 @@ final class AppState: ObservableObject {
         didBootstrap = true
 
         shelfController.configure(appState: self)
+        jobTilesController.configure(appState: self)
         dragShelfMonitor.start(appState: self, shelfController: shelfController)
+
+        coordinator.$jobs
+            .map { !$0.isEmpty }
+            .removeDuplicates()
+            .sink { [weak self] hasJobs in
+                self?.jobTilesController.syncVisibility(hasJobs: hasJobs)
+            }
+            .store(in: &cancellables)
         configureHotFolder()
         hotFolderWatcher.onNewFile = { [weak self] url in
             self?.coordinator.enqueue(urls: [url])
@@ -56,22 +70,50 @@ final class AppState: ObservableObject {
         LaunchAtLoginManager.syncWithStoredPreference()
     }
 
-    func handleDrop(providers: [NSItemProvider]) {
+    func handleDrop(providers: [NSItemProvider], processAssignment: ProcessAssignment = .standard, processLabel: String? = nil) {
         Task {
             var urls: [URL] = []
 
             for provider in providers {
-                if let url = await loadFileURL(from: provider) {
+                if let url = await loadDroppedURL(from: provider) {
                     urls.append(url)
                 } else if let url = await loadImageFile(from: provider) {
                     urls.append(url)
                 }
             }
 
-            if !urls.isEmpty {
-                coordinator.enqueue(urls: urls)
-            }
+            enqueueExpandedURLs(
+                urls,
+                processAssignment: processAssignment,
+                processLabel: processLabel
+            )
         }
+    }
+
+    func handleDrop(
+        urls: [URL],
+        processAssignment: ProcessAssignment = .standard,
+        processLabel: String? = nil
+    ) {
+        enqueueExpandedURLs(
+            urls,
+            processAssignment: processAssignment,
+            processLabel: processLabel
+        )
+    }
+
+    private func enqueueExpandedURLs(
+        _ urls: [URL],
+        processAssignment: ProcessAssignment,
+        processLabel: String?
+    ) {
+        let expandedURLs = SupportedMediaCollector.expandedDropURLs(from: urls)
+        guard !expandedURLs.isEmpty else { return }
+        coordinator.enqueue(
+            urls: expandedURLs,
+            processAssignment: processAssignment,
+            processLabel: processLabel
+        )
     }
 
     func toggleShelf() {
@@ -113,9 +155,31 @@ final class AppState: ObservableObject {
         }
     }
 
-    private func loadFileURL(from provider: NSItemProvider) async -> URL? {
+    private func loadDroppedURL(from provider: NSItemProvider) async -> URL? {
+        if provider.canLoadObject(ofClass: URL.self) {
+            let loadedURL: URL? = await withCheckedContinuation { continuation in
+                provider.loadObject(ofClass: URL.self) { object, _ in
+                    continuation.resume(returning: object as? URL)
+                }
+            }
+            if let loadedURL {
+                return loadedURL
+            }
+        }
+
+        for typeIdentifier in [UTType.fileURL.identifier, UTType.folder.identifier] {
+            guard provider.hasItemConformingToTypeIdentifier(typeIdentifier) else { continue }
+            if let url = await loadFileURL(from: provider, typeIdentifier: typeIdentifier) {
+                return url
+            }
+        }
+
+        return nil
+    }
+
+    private func loadFileURL(from provider: NSItemProvider, typeIdentifier: String = UTType.fileURL.identifier) async -> URL? {
         await withCheckedContinuation { continuation in
-            provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
+            provider.loadItem(forTypeIdentifier: typeIdentifier, options: nil) { item, _ in
                 if let url = item as? URL {
                     continuation.resume(returning: url)
                 } else if let data = item as? Data, let url = URL(dataRepresentation: data, relativeTo: nil) {

@@ -9,13 +9,15 @@ struct SettingsView: View {
     @State private var hotFolderEnabled: Bool = AppSettings.hotFolderEnabled
     @State private var watchFolderPaths: [String] = AppSettings.watchFolderPaths
     @State private var maximumCompressionVideoMode: Bool = AppSettings.maximumCompressionVideoMode
-    @State private var shelfRequireModifier: Bool = AppSettings.shelfRequireModifier
     @State private var shelfModifierKey: ShelfModifierKey = AppSettings.shelfModifierKey
     @State private var shelfScreenCorner: ShelfScreenCorner = AppSettings.shelfScreenCorner
     @State private var shelfAutoDismissSeconds: Int = AppSettings.shelfAutoDismissSeconds
     @State private var launchAtLoginEnabled: Bool = AppSettings.launchAtLoginEnabled
     @State private var launchAtLoginError: String?
     @State private var toolPaths: [ExternalTool: String] = AppSettings.toolPaths
+    @State private var processingPipelines: [ProcessingPipeline] = AppSettings.processingPipelines
+    @State private var shelfLayoutPreset: ShelfLayoutPreset = AppSettings.shelfLayoutPreset
+    @State private var shelfProcessSlots: [ShelfProcessSlot] = AppSettings.shelfProcessSlots
 
     private var allToolsInstalled: Bool {
         ToolDependencyManager.allToolsInstalled(configuredPaths: toolPaths)
@@ -38,6 +40,11 @@ struct SettingsView: View {
                     Label(SettingsPane.shelf.title, systemImage: SettingsPane.shelf.icon)
                 }
 
+            pipelinesPane
+                .tabItem {
+                    Label(SettingsPane.pipelines.title, systemImage: SettingsPane.pipelines.icon)
+                }
+
             foldersPane
                 .tabItem {
                     Label(SettingsPane.folders.title, systemImage: SettingsPane.folders.icon)
@@ -58,15 +65,13 @@ struct SettingsView: View {
         .onChange(of: maximumCompressionVideoMode) { _, value in
             AppSettings.maximumCompressionVideoMode = value
         }
-        .onChange(of: shelfRequireModifier) { _, value in
-            AppSettings.shelfRequireModifier = value
-        }
         .onChange(of: shelfModifierKey) { _, value in
             AppSettings.shelfModifierKey = value
         }
         .onChange(of: shelfScreenCorner) { _, value in
             AppSettings.shelfScreenCorner = value
             appState.shelfController.repositionIfVisible()
+            appState.jobTilesController.repositionIfVisible()
         }
         .onChange(of: shelfAutoDismissSeconds) { _, value in
             AppSettings.shelfAutoDismissSeconds = value
@@ -85,6 +90,17 @@ struct SettingsView: View {
             for (tool, path) in value {
                 AppSettings.setToolPath(path, for: tool)
             }
+        }
+        .onChange(of: processingPipelines) { _, value in
+            AppSettings.processingPipelines = value
+            shelfProcessSlots = AppSettings.shelfProcessSlots
+        }
+        .onChange(of: shelfLayoutPreset) { _, value in
+            AppSettings.shelfLayoutPreset = value
+            shelfProcessSlots = AppSettings.shelfProcessSlots
+        }
+        .onChange(of: shelfProcessSlots) { _, value in
+            AppSettings.shelfProcessSlots = value
         }
     }
 
@@ -162,18 +178,15 @@ struct SettingsView: View {
     private var shelfPane: some View {
         Form {
             Section {
-                Text("The shelf appears while dragging files when the chosen modifier key is held.")
+                Text("The shelf appears while dragging files. Choose a modifier key to require while dragging, or disable it to show the shelf for every drag.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-
-                Toggle("Require modifier key", isOn: $shelfRequireModifier)
 
                 Picker("Modifier key", selection: $shelfModifierKey) {
                     ForEach(ShelfModifierKey.allCases) { key in
                         Text(key.displayName).tag(key)
                     }
                 }
-                .disabled(!shelfRequireModifier)
 
                 Picker("Screen corner", selection: $shelfScreenCorner) {
                     ForEach(ShelfScreenCorner.allCases) { corner in
@@ -194,6 +207,14 @@ struct SettingsView: View {
         .padding(24)
     }
 
+    private var pipelinesPane: some View {
+        PipelinesSettingsPane(
+            processingPipelines: $processingPipelines,
+            shelfLayoutPreset: $shelfLayoutPreset,
+            shelfProcessSlots: $shelfProcessSlots
+        )
+    }
+
     // MARK: - Folders
 
     private var foldersPane: some View {
@@ -210,7 +231,7 @@ struct SettingsView: View {
                         HStack(spacing: 8) {
                             Image(systemName: "folder.fill")
                                 .foregroundStyle(.secondary)
-                            Text(path)
+                            Text(PathDisplayFormatting.displayPath(for: path))
                                 .font(.caption.monospaced())
                                 .lineLimit(1)
                                 .truncationMode(.middle)
@@ -339,7 +360,7 @@ struct SettingsView: View {
             TextField("Path (optional)", text: binding(for: tool))
                 .font(.caption.monospaced())
             if let path = status.resolvedPath {
-                Text(path)
+                Text(PathDisplayFormatting.displayPath(for: path))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }

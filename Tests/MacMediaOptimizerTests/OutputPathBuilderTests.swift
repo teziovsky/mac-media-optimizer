@@ -20,4 +20,24 @@ final class OutputPathBuilderTests: XCTestCase {
         XCTAssertTrue(output.lastPathComponent.contains(".optimizing"))
         XCTAssertEqual(OutputPathBuilder.finalURL(afterWriting: output, inputURL: input, saveMode: .replaceInPlace), input)
     }
+
+    func testIsGeneratedOutputDetectsOptimizedSibling() {
+        let url = URL(fileURLWithPath: "/tmp/photo-optimized.jpg")
+        XCTAssertTrue(OutputPathBuilder.isGeneratedOutput(for: url))
+    }
+
+    func testIsGeneratedOutputDetectsOptimizingTempFile() {
+        let url = URL(fileURLWithPath: "/tmp/photo.optimizing.jpg")
+        XCTAssertTrue(OutputPathBuilder.isGeneratedOutput(for: url))
+    }
+
+    func testIsGeneratedOutputDetectsBackupOriginal() {
+        let url = URL(fileURLWithPath: "/tmp/photo.backup-original")
+        XCTAssertTrue(OutputPathBuilder.isGeneratedOutput(for: url))
+    }
+
+    func testIsGeneratedOutputIgnoresOriginalFile() {
+        let url = URL(fileURLWithPath: "/tmp/photo.jpg")
+        XCTAssertFalse(OutputPathBuilder.isGeneratedOutput(for: url))
+    }
 }

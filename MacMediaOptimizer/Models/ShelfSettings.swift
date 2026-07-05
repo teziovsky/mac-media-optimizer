@@ -38,6 +38,7 @@ enum ShelfScreenCorner: String, CaseIterable, Identifiable, Codable {
 }
 
 enum ShelfModifierKey: String, CaseIterable, Identifiable, Codable {
+    case none
     case shift
     case option
     case control
@@ -47,6 +48,7 @@ enum ShelfModifierKey: String, CaseIterable, Identifiable, Codable {
 
     var displayName: String {
         switch self {
+        case .none: return "No modifier"
         case .shift: return "⇧ Shift"
         case .option: return "⌥ Option"
         case .control: return "⌃ Control"
@@ -56,6 +58,7 @@ enum ShelfModifierKey: String, CaseIterable, Identifiable, Codable {
 
     func isPressed(in flags: NSEvent.ModifierFlags) -> Bool {
         switch self {
+        case .none: return true
         case .shift: return flags.contains(.shift)
         case .option: return flags.contains(.option)
         case .control: return flags.contains(.control)

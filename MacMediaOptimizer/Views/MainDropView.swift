@@ -1,6 +1,5 @@
 import AppKit
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct MainDropView: View {
     @EnvironmentObject private var appState: AppState
@@ -56,9 +55,10 @@ struct MainDropView: View {
                 .strokeBorder(isTargeted ? Color.accentColor : Color.clear, lineWidth: 3)
                 .animation(.easeInOut(duration: 0.2), value: isTargeted)
         }
-        .onDrop(of: AppState.supportedDropTypes, isTargeted: $isTargeted) { providers in
-            appState.handleDrop(providers: providers)
-            return true
+        .overlay {
+            PasteboardDropTarget(isTargeted: $isTargeted) { urls in
+                appState.handleDrop(urls: urls)
+            }
         }
     }
 }

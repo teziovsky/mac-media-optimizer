@@ -30,4 +30,21 @@ final class OptimizationCoordinatorTests: XCTestCase {
         coordinator.enqueue(urls: [URL(fileURLWithPath: "/tmp/test.png")])
         XCTAssertTrue(coordinator.hasCancellableJobs)
     }
+
+    func testPendingQueueStartsWithVisibleListStart() {
+        let statsStore = StatsStore()
+        let coordinator = OptimizationCoordinator(statsStore: statsStore)
+        coordinator.togglePause()
+
+        coordinator.enqueue(
+            urls: [
+                URL(fileURLWithPath: "/tmp/first.png"),
+                URL(fileURLWithPath: "/tmp/second.png"),
+                URL(fileURLWithPath: "/tmp/third.png")
+            ]
+        )
+
+        XCTAssertEqual(coordinator.jobs.map(\.filename), ["third.png", "second.png", "first.png"])
+        XCTAssertEqual(coordinator.queueProgress?.activeFilename, "third.png")
+    }
 }
