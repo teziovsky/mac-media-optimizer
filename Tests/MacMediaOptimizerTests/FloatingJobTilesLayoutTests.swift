@@ -98,6 +98,27 @@ final class FloatingJobTilesLayoutTests: XCTestCase {
         )
     }
 
+    func testAvailableTileCapacityIsUnchangedForWiderShelfLayouts() {
+        let singleShelfHeight = ShelfTileLayout.shelfContentSize(for: 1).height
+        let fourZoneShelfHeight = ShelfTileLayout.shelfContentSize(for: 4).height
+        let singleShelfPanelHeight = FloatingJobTilesPanelController.maxPanelHeight(
+            visibleFrameHeight: 760,
+            shelfHeight: singleShelfHeight,
+            margin: 24
+        )
+        let fourZoneShelfPanelHeight = FloatingJobTilesPanelController.maxPanelHeight(
+            visibleFrameHeight: 760,
+            shelfHeight: fourZoneShelfHeight,
+            margin: 24
+        )
+
+        XCTAssertEqual(fourZoneShelfPanelHeight, singleShelfPanelHeight)
+        XCTAssertEqual(
+            FloatingJobTilesLayout.slotCapacity(availableHeight: fourZoneShelfPanelHeight),
+            FloatingJobTilesLayout.slotCapacity(availableHeight: singleShelfPanelHeight)
+        )
+    }
+
     private func makeJobs(count: Int) -> [OptimizationJob] {
         (0..<count).map { index in
             OptimizationJob(

@@ -49,10 +49,10 @@ enum PipelineStep: Codable, Equatable, Sendable {
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         switch self {
-        case let .convertImageFormat(format):
+        case .convertImageFormat(let format):
             try container.encode(StepType.convertImageFormat, forKey: .type)
             try container.encode(format, forKey: .format)
-        case let .resizeImageMaxDimension(maxDimension):
+        case .resizeImageMaxDimension(let maxDimension):
             try container.encode(StepType.resizeImageMaxDimension, forKey: .type)
             try container.encode(maxDimension, forKey: .maxDimension)
         }
@@ -60,9 +60,9 @@ enum PipelineStep: Codable, Equatable, Sendable {
 
     var displayName: String {
         switch self {
-        case let .convertImageFormat(format):
+        case .convertImageFormat(let format):
             return "Convert to \(format.displayName)"
-        case let .resizeImageMaxDimension(maxDimension):
+        case .resizeImageMaxDimension(let maxDimension):
             return "Max dimension \(maxDimension) px"
         }
     }
@@ -96,7 +96,7 @@ struct ProcessingPipeline: Identifiable, Codable, Equatable, Sendable {
             mediaKind: .image,
             steps: [
                 .convertImageFormat(.jpeg),
-                .resizeImageMaxDimension(2048)
+                .resizeImageMaxDimension(2048),
             ],
             isEnabled: false
         )
@@ -134,7 +134,7 @@ enum ProcessAssignment: Codable, Equatable, Hashable, Sendable {
         switch self {
         case .standard:
             try container.encode(AssignmentType.standard, forKey: .type)
-        case let .pipeline(pipelineID):
+        case .pipeline(let pipelineID):
             try container.encode(AssignmentType.pipeline, forKey: .type)
             try container.encode(pipelineID, forKey: .pipelineID)
         }
@@ -144,7 +144,7 @@ enum ProcessAssignment: Codable, Equatable, Hashable, Sendable {
         switch self {
         case .standard:
             return "Standard optimization"
-        case let .pipeline(id):
+        case .pipeline(let id):
             return pipelines.first(where: { $0.id == id })?.name ?? "Unknown pipeline"
         }
     }
@@ -172,10 +172,7 @@ struct ShelfProcessSlot: Identifiable, Codable, Equatable, Sendable {
 enum ShelfLayoutPreset: String, Codable, CaseIterable, Identifiable, Sendable {
     case oneSlot
     case twoEqual
-    case threeEqual
     case fourEqual
-    case twoUnevenStandardLarge
-    case twoUnevenCustomLarge
 
     var id: String { rawValue }
 
@@ -183,18 +180,14 @@ enum ShelfLayoutPreset: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .oneSlot: return "Single zone"
         case .twoEqual: return "Two equal zones"
-        case .threeEqual: return "Three equal zones"
         case .fourEqual: return "Four equal zones"
-        case .twoUnevenStandardLarge: return "Two zones (standard larger)"
-        case .twoUnevenCustomLarge: return "Two zones (custom larger)"
         }
     }
 
     var slotCount: Int {
         switch self {
         case .oneSlot: return 1
-        case .twoEqual, .twoUnevenStandardLarge, .twoUnevenCustomLarge: return 2
-        case .threeEqual: return 3
+        case .twoEqual: return 2
         case .fourEqual: return 4
         }
     }
@@ -203,10 +196,7 @@ enum ShelfLayoutPreset: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .oneSlot: return [1]
         case .twoEqual: return [1, 1]
-        case .threeEqual: return [1, 1, 1]
         case .fourEqual: return [1, 1, 1, 1]
-        case .twoUnevenStandardLarge: return [2, 1]
-        case .twoUnevenCustomLarge: return [1, 2]
         }
     }
 
@@ -216,14 +206,8 @@ enum ShelfLayoutPreset: String, Codable, CaseIterable, Identifiable, Sendable {
             return ["Optimize"]
         case .twoEqual:
             return ["Standard", "Custom"]
-        case .threeEqual:
-            return ["Standard", "Custom 1", "Custom 2"]
         case .fourEqual:
             return ["Standard", "Custom 1", "Custom 2", "Custom 3"]
-        case .twoUnevenStandardLarge:
-            return ["Standard", "Custom"]
-        case .twoUnevenCustomLarge:
-            return ["Custom", "Standard"]
         }
     }
 
@@ -233,14 +217,8 @@ enum ShelfLayoutPreset: String, Codable, CaseIterable, Identifiable, Sendable {
             return [.standard]
         case .twoEqual:
             return [.standard, .standard]
-        case .threeEqual:
-            return [.standard, .standard, .standard]
         case .fourEqual:
             return [.standard, .standard, .standard, .standard]
-        case .twoUnevenStandardLarge:
-            return [.standard, .standard]
-        case .twoUnevenCustomLarge:
-            return [.standard, .standard]
         }
     }
 
@@ -253,17 +231,9 @@ enum ShelfLayoutPreset: String, Codable, CaseIterable, Identifiable, Sendable {
             switch self {
             case .oneSlot:
                 break
-            case .twoEqual, .threeEqual, .fourEqual:
+            case .twoEqual, .fourEqual:
                 if assignments.indices.contains(1) {
                     assignments[1] = .pipeline(pipelineID)
-                }
-            case .twoUnevenStandardLarge:
-                if assignments.indices.contains(1) {
-                    assignments[1] = .pipeline(pipelineID)
-                }
-            case .twoUnevenCustomLarge:
-                if assignments.indices.contains(0) {
-                    assignments[0] = .pipeline(pipelineID)
                 }
             }
         }
@@ -294,18 +264,20 @@ enum PipelineSettings {
         for index in 0..<layout.slotCount {
             let existing = slots.indices.contains(index) ? slots[index] : nil
             let weight = weights.indices.contains(index) ? weights[index] : 1
-            let defaultLabel = layout.defaultLabels.indices.contains(index)
+            let defaultLabel =
+                layout.defaultLabels.indices.contains(index)
                 ? layout.defaultLabels[index]
                 : "Zone \(index + 1)"
 
             var assignment = existing?.assignment ?? layout.defaultAssignments[index]
-            if case let .pipeline(id) = assignment {
+            if case .pipeline(let id) = assignment {
                 if !enabledPipelineIDs.contains(id) {
                     assignment = .standard
                 }
             }
 
-            let label = existing?.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+            let label =
+                existing?.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
                 ? existing!.label
                 : defaultLabel
 
@@ -330,7 +302,9 @@ enum PipelineSettings {
         .oneSlot
     }
 
-    static func defaultSlots(pipelines: [ProcessingPipeline], layout: ShelfLayoutPreset) -> [ShelfProcessSlot] {
+    static func defaultSlots(pipelines: [ProcessingPipeline], layout: ShelfLayoutPreset)
+        -> [ShelfProcessSlot]
+    {
         let pipelineID = pipelines.first?.id
         return normalizeSlots(
             layout.makeDefaultSlots(defaultPipelineID: pipelineID),

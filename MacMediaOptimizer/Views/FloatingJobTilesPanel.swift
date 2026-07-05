@@ -137,6 +137,10 @@ final class FloatingJobTilesPanelController: ObservableObject {
     }
 
     private func targetScreen() -> NSScreen? {
+        if isVisible, let panelScreen = panel?.screen {
+            return panelScreen
+        }
+
         let mouseLocation = NSEvent.mouseLocation
         if let screen = NSScreen.screens.first(where: {
             NSMouseInRect(mouseLocation, $0.frame, false)
@@ -232,10 +236,25 @@ final class FloatingJobTilesPanelController: ObservableObject {
     }
 
     private func maxPanelHeight(on screen: NSScreen) -> CGFloat {
-        let shelfReservation = ShelfTileLayout.height + FloatingJobTilesPanelLayout.margin
+        let shelfHeight = ShelfTileLayout.shelfContentSize(
+            for: AppSettings.shelfProcessSlots.count
+        ).height
+        return Self.maxPanelHeight(
+            visibleFrameHeight: screen.visibleFrame.height,
+            shelfHeight: shelfHeight,
+            margin: FloatingJobTilesPanelLayout.margin
+        )
+    }
+
+    nonisolated static func maxPanelHeight(
+        visibleFrameHeight: CGFloat,
+        shelfHeight: CGFloat,
+        margin: CGFloat
+    ) -> CGFloat {
+        let shelfReservation = shelfHeight + margin
         return max(
-            ShelfTileLayout.height + FloatingJobTilesPanelLayout.margin,
-            screen.visibleFrame.height - shelfReservation - FloatingJobTilesPanelLayout.margin
+            ShelfTileLayout.height + margin,
+            visibleFrameHeight - shelfReservation - margin
         )
     }
 

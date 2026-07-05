@@ -7,4 +7,15 @@ enum ShelfTileLayout {
     static let spacing: CGFloat = 12
     static let runningControlInset: CGFloat = 8
     static let completedControlInset: CGFloat = 10
+
+    static func shelfContentSize(for slotCount: Int) -> CGSize {
+        switch slotCount {
+        case 2:
+            return CGSize(width: width * 1.7, height: height)
+        case 4:
+            return CGSize(width: width * 1.7, height: height)
+        default:
+            return CGSize(width: width, height: height)
+        }
+    }
 }

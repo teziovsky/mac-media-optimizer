@@ -63,6 +63,14 @@ final class AppState: ObservableObject {
                 self?.jobTilesController.syncVisibility(hasJobs: hasJobs)
             }
             .store(in: &cancellables)
+        NotificationCenter.default.publisher(
+            for: NSApplication.didChangeScreenParametersNotification
+        )
+        .sink { [weak self] _ in
+            self?.shelfController.repositionIfVisible()
+            self?.jobTilesController.repositionIfVisible()
+        }
+        .store(in: &cancellables)
         configureHotFolder()
         hotFolderWatcher.onNewFile = { [weak self] url in
             self?.coordinator.enqueue(urls: [url])
@@ -70,7 +78,10 @@ final class AppState: ObservableObject {
         LaunchAtLoginManager.syncWithStoredPreference()
     }
 
-    func handleDrop(providers: [NSItemProvider], processAssignment: ProcessAssignment = .standard, processLabel: String? = nil) {
+    func handleDrop(
+        providers: [NSItemProvider], processAssignment: ProcessAssignment = .standard,
+        processLabel: String? = nil
+    ) {
         Task {
             var urls: [URL] = []
 
@@ -177,12 +188,16 @@ final class AppState: ObservableObject {
         return nil
     }
 
-    private func loadFileURL(from provider: NSItemProvider, typeIdentifier: String = UTType.fileURL.identifier) async -> URL? {
+    private func loadFileURL(
+        from provider: NSItemProvider, typeIdentifier: String = UTType.fileURL.identifier
+    ) async -> URL? {
         await withCheckedContinuation { continuation in
             provider.loadItem(forTypeIdentifier: typeIdentifier, options: nil) { item, _ in
                 if let url = item as? URL {
                     continuation.resume(returning: url)
-                } else if let data = item as? Data, let url = URL(dataRepresentation: data, relativeTo: nil) {
+                } else if let data = item as? Data,
+                    let url = URL(dataRepresentation: data, relativeTo: nil)
+                {
                     continuation.resume(returning: url)
                 } else {
                     continuation.resume(returning: nil)
@@ -214,9 +229,11 @@ final class AppState: ObservableObject {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("MacMediaOptimizerDrops", isDirectory: true)
         do {
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(
+                at: directory, withIntermediateDirectories: true)
             let ext = type.preferredFilenameExtension ?? "image"
-            let url = directory.appendingPathComponent(UUID().uuidString).appendingPathExtension(ext)
+            let url = directory.appendingPathComponent(UUID().uuidString).appendingPathExtension(
+                ext)
             try data.write(to: url, options: .atomic)
             return url
         } catch {

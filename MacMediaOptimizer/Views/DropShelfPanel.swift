@@ -54,6 +54,12 @@ final class DropShelfPanelController: ObservableObject {
         raisePanel()
     }
 
+    func refreshLayoutIfVisible() {
+        guard isVisible else { return }
+        refreshRootView()
+        updateContentSize(currentShelfContentSize())
+    }
+
     func raiseIfVisible() {
         guard isVisible else { return }
         scheduleRaisePanel()
@@ -67,8 +73,10 @@ final class DropShelfPanelController: ObservableObject {
             height: size.height + padding
         )
         let currentSize = panel.contentRect(forFrameRect: panel.frame).size
-        guard !currentSize.isApproximatelyEqual(to: newSize)
-            || pendingContentSize != nil else { return }
+        guard
+            !currentSize.isApproximatelyEqual(to: newSize)
+                || pendingContentSize != nil
+        else { return }
 
         pendingContentSize = newSize
         scheduleContentSizeUpdate()
@@ -128,8 +136,14 @@ final class DropShelfPanelController: ObservableObject {
     }
 
     private func targetScreen() -> NSScreen? {
+        if isVisible, let panelScreen = panel?.screen {
+            return panelScreen
+        }
+
         let mouseLocation = NSEvent.mouseLocation
-        if let screen = NSScreen.screens.first(where: { NSMouseInRect(mouseLocation, $0.frame, false) }) {
+        if let screen = NSScreen.screens.first(where: {
+            NSMouseInRect(mouseLocation, $0.frame, false)
+        }) {
             return screen
         }
         return NSScreen.main ?? NSScreen.screens.first
@@ -144,9 +158,11 @@ final class DropShelfPanelController: ObservableObject {
 
     private func panelFrame(forContentSize contentSize: NSSize) -> NSRect {
         guard let panel else { return NSRect(origin: .zero, size: contentSize) }
-        let frameSize = panel.frameRect(forContentRect: NSRect(origin: .zero, size: contentSize)).size
+        let frameSize = panel.frameRect(forContentRect: NSRect(origin: .zero, size: contentSize))
+            .size
         let screen = targetScreen()
-        let origin = screen.map { panelOrigin(forPanelSize: frameSize, on: $0) } ?? panel.frame.origin
+        let origin =
+            screen.map { panelOrigin(forPanelSize: frameSize, on: $0) } ?? panel.frame.origin
         return NSRect(origin: origin, size: frameSize)
     }
 
@@ -170,19 +186,23 @@ final class DropShelfPanelController: ObservableObject {
             origin.y = visibleFrame.maxY - panelSize.height - margin
         }
 
-        origin.x = max(visibleFrame.minX + margin, min(origin.x, visibleFrame.maxX - panelSize.width - margin))
-        origin.y = max(visibleFrame.minY + margin, min(origin.y, visibleFrame.maxY - panelSize.height - margin))
+        origin.x = max(
+            visibleFrame.minX + margin, min(origin.x, visibleFrame.maxX - panelSize.width - margin))
+        origin.y = max(
+            visibleFrame.minY + margin, min(origin.y, visibleFrame.maxY - panelSize.height - margin)
+        )
 
         return origin
     }
 
     private func makePanel() -> NSPanel {
+        let initialContentSize = currentShelfContentSize()
         let panel = NSPanel(
             contentRect: NSRect(
                 x: 0,
                 y: 0,
-                width: ShelfTileLayout.width,
-                height: ShelfTileLayout.height
+                width: initialContentSize.width,
+                height: initialContentSize.height
             ),
             styleMask: [.nonactivatingPanel, .fullSizeContentView, .hudWindow],
             backing: .buffered,
@@ -198,12 +218,7 @@ final class DropShelfPanelController: ObservableObject {
         panel.hasShadow = true
 
         if let appState {
-            let rootView = DropShelfContentView(onSizeChange: { [weak self] size in
-                self?.updateContentSize(size)
-            })
-            .environmentObject(appState)
-
-            let hosting = NSHostingView(rootView: AnyView(rootView))
+            let hosting = NSHostingView(rootView: rootView(appState: appState))
             hosting.autoresizingMask = [.width, .height]
             panel.contentView = hosting
             hostingView = hosting
@@ -211,10 +226,28 @@ final class DropShelfPanelController: ObservableObject {
 
         return panel
     }
+
+    private func refreshRootView() {
+        guard let appState else { return }
+        hostingView?.rootView = rootView(appState: appState)
+    }
+
+    private func rootView(appState: AppState) -> AnyView {
+        let rootView = DropShelfContentView(onSizeChange: { [weak self] size in
+            self?.updateContentSize(size)
+        })
+        .environmentObject(appState)
+        return AnyView(rootView)
+    }
+
+    private func currentShelfContentSize() -> CGSize {
+        let viewSize = ShelfTileLayout.shelfContentSize(for: AppSettings.shelfProcessSlots.count)
+        return CGSize(width: viewSize.width + 12, height: viewSize.height + 12)
+    }
 }
 
-private extension NSSize {
-    func isApproximatelyEqual(to other: NSSize, tolerance: CGFloat = 0.5) -> Bool {
+extension NSSize {
+    fileprivate func isApproximatelyEqual(to other: NSSize, tolerance: CGFloat = 0.5) -> Bool {
         abs(width - other.width) <= tolerance
             && abs(height - other.height) <= tolerance
     }
@@ -233,9 +266,13 @@ private struct DropShelfContentView: View {
         AppSettings.processingPipelines
     }
 
+    private var contentSize: CGSize {
+        ShelfTileLayout.shelfContentSize(for: shelfSlots.count)
+    }
+
     var body: some View {
         dropZones
-            .frame(width: ShelfTileLayout.width, height: ShelfTileLayout.height)
+            .frame(width: contentSize.width, height: contentSize.height)
             .liquidGlassCard(cornerRadius: ShelfTileLayout.cornerRadius, interactive: false)
             .padding(6)
             .background(
@@ -252,18 +289,31 @@ private struct DropShelfContentView: View {
     @ViewBuilder
     private var dropZones: some View {
         let slots = shelfSlots
-        let usesVerticalLayout = slots.count >= 3
 
         Group {
-            if usesVerticalLayout {
-                VStack(spacing: 0) {
-                    ForEach(Array(slots.enumerated()), id: \.element.id) { index, slot in
-                        if index > 0 {
-                            Divider()
-                                .padding(.horizontal, 10)
+            if slots.count == 4 {
+                GeometryReader { geometry in
+                    let cellWidth = geometry.size.width / 2
+                    let cellHeight = geometry.size.height / 2
+
+                    VStack(spacing: 0) {
+                        ForEach(0..<2, id: \.self) { row in
+                            if row > 0 {
+                                Divider()
+                                    .padding(.horizontal, 10)
+                            }
+                            HStack(spacing: 0) {
+                                ForEach(0..<2, id: \.self) { column in
+                                    let index = row * 2 + column
+                                    if column > 0 {
+                                        Divider()
+                                            .padding(.vertical, 10)
+                                    }
+                                    dropZone(for: slots[index], compact: true)
+                                        .frame(width: cellWidth, height: cellHeight)
+                                }
+                            }
                         }
-                        dropZone(for: slot, compact: true)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
             } else {
@@ -278,7 +328,8 @@ private struct DropShelfContentView: View {
                             }
                             dropZone(for: slot, compact: false)
                                 .frame(
-                                    width: availableWidth * CGFloat(slot.weight) / CGFloat(totalWeight)
+                                    width: availableWidth * CGFloat(slot.weight)
+                                        / CGFloat(totalWeight)
                                 )
                         }
                     }
@@ -331,12 +382,16 @@ private struct DropShelfContentView: View {
         .scaleEffect(isTargeted ? 1.01 : 1)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isTargeted)
         .overlay {
-            PasteboardDropTarget(isTargeted: Binding(
-                get: { targetedSlotID == slot.id },
-                set: { isTargeted in
-                    targetedSlotID = isTargeted ? slot.id : (targetedSlotID == slot.id ? nil : targetedSlotID)
-                }
-            )) { urls in
+            PasteboardDropTarget(
+                isTargeted: Binding(
+                    get: { targetedSlotID == slot.id },
+                    set: { isTargeted in
+                        targetedSlotID =
+                            isTargeted
+                            ? slot.id : (targetedSlotID == slot.id ? nil : targetedSlotID)
+                    }
+                )
+            ) { urls in
                 appState.handleDrop(
                     urls: urls,
                     processAssignment: slot.assignment,

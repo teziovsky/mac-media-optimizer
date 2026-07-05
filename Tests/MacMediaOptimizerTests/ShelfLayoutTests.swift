@@ -1,18 +1,22 @@
 import XCTest
+
 @testable import MacMediaOptimizer
 
 final class ShelfLayoutTests: XCTestCase {
-    func testTwoUnevenStandardLargeWeights() {
-        let preset = ShelfLayoutPreset.twoUnevenStandardLarge
-
-        XCTAssertEqual(preset.slotCount, 2)
-        XCTAssertEqual(preset.defaultWeights, [2, 1])
+    func testAvailableLayoutPresets() {
+        XCTAssertEqual(ShelfLayoutPreset.allCases, [.oneSlot, .twoEqual, .fourEqual])
     }
 
-    func testTwoUnevenCustomLargeWeights() {
-        let preset = ShelfLayoutPreset.twoUnevenCustomLarge
+    func testShelfContentSizeExpandsForMultiZoneLayouts() {
+        let single = ShelfTileLayout.shelfContentSize(for: 1)
+        let two = ShelfTileLayout.shelfContentSize(for: 2)
+        let four = ShelfTileLayout.shelfContentSize(for: 4)
 
-        XCTAssertEqual(preset.defaultWeights, [1, 2])
+        XCTAssertEqual(single.width, ShelfTileLayout.width)
+        XCTAssertGreaterThan(two.width, single.width)
+        XCTAssertEqual(two.height, single.height)
+        XCTAssertEqual(four.width, two.width)
+        XCTAssertEqual(four.height, single.height)
     }
 
     func testNormalizeSlotsFallsBackWhenPipelineDisabled() {
@@ -29,18 +33,18 @@ final class ShelfLayoutTests: XCTestCase {
 
         let slots = [
             ShelfProcessSlot(label: "Standard", assignment: .standard, weight: 2),
-            ShelfProcessSlot(label: "Custom", assignment: .pipeline(pipelineID), weight: 1)
+            ShelfProcessSlot(label: "Custom", assignment: .pipeline(pipelineID), weight: 1),
         ]
 
         let normalized = PipelineSettings.normalizeSlots(
             slots,
-            layout: .twoUnevenStandardLarge,
+            layout: .twoEqual,
             pipelines: pipelines
         )
 
         XCTAssertEqual(normalized.count, 2)
         XCTAssertEqual(normalized[1].assignment, .standard)
-        XCTAssertEqual(normalized[0].weight, 2)
+        XCTAssertEqual(normalized[0].weight, 1)
         XCTAssertEqual(normalized[1].weight, 1)
     }
 
@@ -57,5 +61,6 @@ final class ShelfLayoutTests: XCTestCase {
 
         XCTAssertEqual(normalized.count, 4)
         XCTAssertEqual(normalized.map(\.weight), [1, 1, 1, 1])
+        XCTAssertEqual(normalized.map(\.label), ["Only", "Custom 1", "Custom 2", "Custom 3"])
     }
 }

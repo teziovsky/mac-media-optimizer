@@ -2,7 +2,7 @@ import Foundation
 import UniformTypeIdentifiers
 
 enum MediaTypeDetector {
-    private static let videoExtensions: Set<String> = ["mp4", "mov", "m4v"]
+    private static let videoExtensions: Set<String> = ["mp4", "mov", "m4v", "mkv"]
     private static let pdfExtensions: Set<String> = ["pdf"]
     private static let gifExtensions: Set<String> = ["gif"]
 
@@ -25,8 +25,9 @@ enum MediaTypeDetector {
 
     private static func isImage(_ url: URL) -> Bool {
         if let contentType = try? url.resourceValues(forKeys: [.contentTypeKey]).contentType,
-           contentType.conforms(to: .image),
-           !contentType.conforms(to: .gif) {
+            contentType.conforms(to: .image),
+            !contentType.conforms(to: .gif)
+        {
             return true
         }
 

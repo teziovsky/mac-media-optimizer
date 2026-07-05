@@ -32,7 +32,9 @@ struct SettingsView: View {
 
             optimizationPane
                 .tabItem {
-                    Label(SettingsPane.optimization.title, systemImage: SettingsPane.optimization.icon)
+                    Label(
+                        SettingsPane.optimization.title, systemImage: SettingsPane.optimization.icon
+                    )
                 }
 
             shelfPane
@@ -52,7 +54,9 @@ struct SettingsView: View {
 
             dependenciesPane
                 .tabItem {
-                    Label(SettingsPane.dependencies.title, systemImage: SettingsPane.dependencies.icon)
+                    Label(
+                        SettingsPane.dependencies.title, systemImage: SettingsPane.dependencies.icon
+                    )
                 }
         }
         .frame(minWidth: 680, minHeight: 480)
@@ -98,6 +102,8 @@ struct SettingsView: View {
         .onChange(of: shelfLayoutPreset) { _, value in
             AppSettings.shelfLayoutPreset = value
             shelfProcessSlots = AppSettings.shelfProcessSlots
+            appState.shelfController.refreshLayoutIfVisible()
+            appState.jobTilesController.repositionIfVisible()
         }
         .onChange(of: shelfProcessSlots) { _, value in
             AppSettings.shelfProcessSlots = value
@@ -143,7 +149,9 @@ struct SettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
-                Toggle("Maximum compression video mode (SVT-AV1 via FFmpeg)", isOn: $maximumCompressionVideoMode)
+                Toggle(
+                    "Maximum compression video mode (SVT-AV1 via FFmpeg)",
+                    isOn: $maximumCompressionVideoMode)
             } header: {
                 settingsHeader("Compression", icon: "dial.low")
             }
@@ -160,7 +168,9 @@ struct SettingsView: View {
 
             Section {
                 LabeledContent("Lifetime space saved") {
-                    Text(ByteCountFormatting.string(for: appState.statsStore.summary().totalBytesSaved))
+                    Text(
+                        ByteCountFormatting.string(
+                            for: appState.statsStore.summary().totalBytesSaved))
                 }
                 LabeledContent("Files processed") {
                     Text("\(appState.statsStore.summary().totalFilesProcessed)")
@@ -178,9 +188,11 @@ struct SettingsView: View {
     private var shelfPane: some View {
         Form {
             Section {
-                Text("The shelf appears while dragging files. Choose a modifier key to require while dragging, or disable it to show the shelf for every drag.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text(
+                    "The shelf appears while dragging files. Choose a modifier key to require while dragging, or disable it to show the shelf for every drag."
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
 
                 Picker("Modifier key", selection: $shelfModifierKey) {
                     ForEach(ShelfModifierKey.allCases) { key in
@@ -301,10 +313,12 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("All tools installed")
                     .font(.headline)
-                Text("libvips, FFmpeg, Ghostscript, Gifsicle, and QPDF are available. You're ready to optimize every supported file type.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                Text(
+                    "libvips, FFmpeg, Ghostscript, Gifsicle, and QPDF are available. You're ready to optimize every supported file type."
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.vertical, 4)
@@ -326,7 +340,10 @@ struct SettingsView: View {
                     .foregroundStyle(.orange)
             }
 
-            Button(appState.toolInstaller.isInstalling ? "Installing…" : "Install missing tools via Homebrew") {
+            Button(
+                appState.toolInstaller.isInstalling
+                    ? "Installing…" : "Install missing tools via Homebrew"
+            ) {
                 appState.toolInstaller.installRecommendedMissing(configuredPaths: toolPaths)
             }
             .disabled(appState.toolInstaller.isInstalling)
@@ -354,8 +371,11 @@ struct SettingsView: View {
             HStack {
                 Text(tool.displayName)
                 Spacer()
-                Image(systemName: status.isInstalled ? "checkmark.circle.fill" : "exclamationmark.circle")
-                    .foregroundStyle(status.isInstalled ? .green : .orange)
+                Image(
+                    systemName: status.isInstalled
+                        ? "checkmark.circle.fill" : "exclamationmark.circle"
+                )
+                .foregroundStyle(status.isInstalled ? .green : .orange)
             }
             TextField("Path (optional)", text: binding(for: tool))
                 .font(.caption.monospaced())
